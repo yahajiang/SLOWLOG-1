@@ -88,6 +88,13 @@ export function MFooter({ desktopHref }: MFooterProps) {
               </a>
             </span>
           ))}
+          <span className="opacity-35">·</span>
+          <a
+            href="/design/showcase.html"
+            className="hover:text-[var(--yh-text)] transition-colors min-h-[48px] inline-flex items-center active:opacity-60"
+          >
+            {lang === "zh" ? "设计展板" : "Showcase"}
+          </a>
         </div>
         <div className="flex items-center gap-3 mono text-[10px] text-[var(--yh-muted)]/75">
           <span>© {new Date().getFullYear()} Yahajiang</span>

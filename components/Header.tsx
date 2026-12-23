@@ -19,7 +19,7 @@ interface HeaderProps {
 export function Header(_props: HeaderProps = {}) {
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const settings = useSiteSettings();
   const siteName = settings.siteName || "慢日志";
   const siteNameEn = settings.siteNameEn || "SLOWLOG";
@@ -95,6 +95,12 @@ export function Header(_props: HeaderProps = {}) {
                   {t.archiveTitle}
                 </span>
               </Link>
+              <a
+                href="/design/showcase.html"
+                className="whitespace-nowrap py-1.5 min-h-[48px] inline-flex items-center text-[var(--yh-muted)] hover:text-[var(--yh-text)] transition-colors"
+              >
+                <span className="pb-0.5">{lang === "zh" ? "展板" : "Showcase"}</span>
+              </a>
             </nav>
 
             <span aria-hidden className="hidden md:block w-px h-4 bg-[var(--yh-border)]/80 mr-1" />

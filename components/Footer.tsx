@@ -95,6 +95,15 @@ export function Footer({ backToTopBottom = 24 }: { backToTopBottom?: number } = 
               </a>
             </span>
           ))}
+          <span className="inline-flex items-center gap-3">
+            <span className="opacity-35">·</span>
+            <a
+              href="/design/showcase.html"
+              className="inline-flex items-center min-h-[48px] hover:text-[var(--yh-text)] transition-colors"
+            >
+              {lang === "zh" ? "设计展板" : "Showcase"}
+            </a>
+          </span>
           <span className="hidden sm:inline-flex items-center gap-3">
             <span className="opacity-35">·</span>
             <button

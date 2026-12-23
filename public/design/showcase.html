@@ -79,8 +79,13 @@
     .nav-link {
       font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
       color: var(--muted); text-decoration: none; transition: color 0.18s;
+      white-space: nowrap;
     }
     .nav-link:hover { color: var(--text); }
+    @media (max-width: 720px) {
+      .nav-section-link { display: none; }
+      .nav-actions { gap: 12px; }
+    }
     .btn-ghost {
       background: transparent; border: 1px solid var(--border); color: var(--text);
       padding: 7px 14px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
@@ -196,6 +201,10 @@
 
     footer { padding: 36px 0 48px; }
     .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px; color: var(--muted); }
+    @view-transition { navigation: auto; }
+    @media (prefers-reduced-motion: reduce) {
+      ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -207,10 +216,11 @@
         <span class="mono" style="font-size:10px;letter-spacing:0.2em;color:var(--muted);">DESIGN EXHIBITION</span>
       </a>
       <div class="nav-actions">
-        <a href="#philosophy" class="nav-link mono">设计思路</a>
-        <a href="#visual" class="nav-link mono">视觉系统</a>
-        <a href="#interaction" class="nav-link mono">一镜到底</a>
-        <a href="#efficiency" class="nav-link mono">效率细节</a>
+        <a href="#philosophy" class="nav-link nav-section-link mono">设计思路</a>
+        <a href="#visual" class="nav-link nav-section-link mono">视觉系统</a>
+        <a href="#interaction" class="nav-link nav-section-link mono">一镜到底</a>
+        <a href="#efficiency" class="nav-link nav-section-link mono">效率细节</a>
+        <a href="/" class="nav-link mono">← 返回博客</a>
         <button id="themeBtn" type="button" class="btn-ghost mono">夜间墨纸</button>
       </div>
     </div>
@@ -453,9 +463,19 @@
   <script>
     // 日夜主题切换
     const themeBtn = document.getElementById("themeBtn");
+    const syncThemeLabel = (isDark) => {
+      themeBtn.textContent = isDark ? "日间宣纸" : "夜间墨纸";
+    };
+    try {
+      const savedTheme = localStorage.getItem("sl-theme");
+      const preferDark = savedTheme === "dark" || (!savedTheme && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      if (preferDark) document.documentElement.classList.add("dark");
+      syncThemeLabel(preferDark);
+    } catch {}
     themeBtn.addEventListener("click", () => {
       const dark = document.documentElement.classList.toggle("dark");
-      themeBtn.textContent = dark ? "日间宣纸" : "夜间墨纸";
+      syncThemeLabel(dark);
+      try { localStorage.setItem("sl-theme", dark ? "dark" : "light"); } catch {}
     });
 
     // 随机格言

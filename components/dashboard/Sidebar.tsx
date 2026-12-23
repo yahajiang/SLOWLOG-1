@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   Settings,
   ExternalLink,
+  Layers,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -191,6 +192,14 @@ export function Sidebar() {
           <ExternalLink className="w-4 h-4 shrink-0 stroke-[1.6]" />
           {!collapsed && <span className="whitespace-nowrap">{t.dashFront}</span>}
         </Link>
+        <a
+          href="/design/showcase.html"
+          title={lang === "zh" ? "设计展板" : "Design Showcase"}
+          className={`${rowBase} ${collapsed ? "justify-center w-full" : "w-full gap-3 px-3 text-[13px]"} text-[var(--dash-muted)] hover:text-[var(--dash-text)] hover:bg-[var(--dash-bg)]/65`}
+        >
+          <Layers className="w-4 h-4 shrink-0 stroke-[1.6]" />
+          {!collapsed && <span className="whitespace-nowrap">{lang === "zh" ? "设计展板" : "Showcase"}</span>}
+        </a>
         <a
           href={githubUrl}
           target="_blank"

@@ -7,6 +7,7 @@ import {
   Home,
   Keyboard,
   Languages,
+  Layers,
   Link2,
   Moon,
   PenLine,
@@ -347,6 +348,18 @@ export function SearchPanel() {
         href: `${treePrefix}/archive`,
         icon: <Archive className="w-3.5 h-3.5 text-[var(--yh-muted)] stroke-[1.6]" />,
         keywords: "archive timeline 归档 时间线",
+      },
+      {
+        key: "act-showcase",
+        group: zh ? "快捷指令" : "Actions",
+        title: zh ? "打开设计展板" : "Open Design Showcase",
+        meta: zh ? "UI / 交互" : "Exhibition",
+        kind: "action",
+        onRun: () => {
+          window.location.href = "/design/showcase.html"
+        },
+        icon: <Layers className="w-3.5 h-3.5 text-[var(--yh-accent)] stroke-[1.6]" />,
+        keywords: "showcase exhibition design ui 展板 设计 审美 交互",
       },
       {
         key: "act-shortcuts",

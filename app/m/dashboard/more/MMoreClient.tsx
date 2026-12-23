@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ChevronRight, ExternalLink, LogOut, MonitorSmartphone } from "lucide-react"
+import { ChevronRight, ExternalLink, Layers, LogOut, MonitorSmartphone } from "lucide-react"
 import { signOut } from "next-auth/react"
 import { PANEL_CLS } from "@/components/ui/Panel"
 import { AdminTitle } from "@/components/ui/AdminTitle"
@@ -142,6 +142,16 @@ export default function MobileMorePage() {
             </span>
             <ChevronRight className="w-4 h-4 text-[var(--dash-muted)]" aria-hidden />
           </Link>
+          <a
+            href="/design/showcase.html"
+            className="flex items-center justify-between px-4 py-3 min-h-[54px] active:bg-[var(--dash-bg)]/60"
+          >
+            <span className="text-sm text-[var(--dash-text)] flex items-center gap-2.5">
+              <Layers className="w-4 h-4 text-[var(--dash-muted)] stroke-[1.6]" />
+              <span>{zh ? "设计展板" : "Showcase"}</span>
+            </span>
+            <ChevronRight className="w-4 h-4 text-[var(--dash-muted)]" aria-hidden />
+          </a>
           <a
             href={githubUrl}
             target="_blank"
