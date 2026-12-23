@@ -2,16 +2,45 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
-import { LayoutDashboard, FileText, MessageSquare, Folder, Image as ImageIcon, Settings, ExternalLink, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react"
+import {
+  LayoutDashboard,
+  FileText,
+  MessageSquare,
+  Folder,
+  Image as ImageIcon,
+  Settings,
+  ExternalLink,
+  LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "lucide-react"
 import { signOut } from "next-auth/react"
 import { useLang } from "@/lib/lang-context"
+import { useSiteSettings } from "@/lib/settings-context"
 import { LanguageSwitcher } from "@/components/LanguageSwitcher"
 import { ThemeToggle } from "@/components/ThemeToggle"
+import { BrandMark } from "@/components/ui/Panel"
+
+const DEFAULT_GITHUB_URL = "https://github.com/yahajiang/slowlog"
+
+function GitHubGlyph({ className = "w-4 h-4 shrink-0" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+    </svg>
+  )
+}
 
 export function Sidebar() {
   const pathname = usePathname()
   const { t, lang } = useLang()
+  const settings = useSiteSettings()
   const [collapsed, setCollapsed] = useState(false)
+
+  const githubUrl =
+    (Array.isArray(settings.socialLinks)
+      ? settings.socialLinks.find((l) => /github/i.test(l.name) || /github\.com/i.test(l.url))?.url
+      : undefined) || DEFAULT_GITHUB_URL
 
   useEffect(() => {
     try {
@@ -19,16 +48,18 @@ export function Sidebar() {
     } catch {}
   }, [])
 
-  // 窄视口（<1024px，平板竖持/小窗口）自动折叠成图标栏，给内容区让位；
-  // 用户手动切换仍以 localStorage 为准（与视口状态叠加：手动展开优先于视口折叠）
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 1023px)")
     const apply = () => {
       if (mq.matches) {
-        try { localStorage.setItem("dash-sidebar-collapsed-pre-auto", localStorage.getItem("dash-sidebar-collapsed") || "0") } catch {}
+        try {
+          localStorage.setItem("dash-sidebar-collapsed-pre-auto", localStorage.getItem("dash-sidebar-collapsed") || "0")
+        } catch {}
         setCollapsed(true)
       } else {
-        try { setCollapsed(localStorage.getItem("dash-sidebar-collapsed") === "1") } catch {}
+        try {
+          setCollapsed(localStorage.getItem("dash-sidebar-collapsed") === "1")
+        } catch {}
       }
     }
     apply()
@@ -55,44 +86,52 @@ export function Sidebar() {
     { href: "/dashboard/settings", label: t.dashSettings, icon: Settings },
   ]
 
-  // 行内控件通用类：收起时仅图标居中，展开时图标+文字
-  // min-h-[48px]：侧栏行是后台最常点的目标，触屏笔记本/外接平板上也要够大；
-  // 折叠态的 w-10 h-10=40 由这条 min-h 抬到 48（宽度仍随 w-full 撑满导轨）。
-  const rowBase = "flex items-center min-h-[48px] rounded-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--dash-accent)]"
+  const rowBase =
+    "relative flex items-center min-h-[44px] rounded-none transition-colors duration-[var(--duration-fast)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--dash-accent)]"
 
   return (
     <aside
-      className={`${collapsed ? "w-[68px]" : "w-[240px]"} shrink-0 bg-[var(--dash-card)] border-r border-[var(--dash-border)] flex flex-col h-screen sticky top-0 transition-[width] duration-[var(--duration-normal)] ease-[var(--ease-out)] overflow-hidden`}
+      className={`${collapsed ? "w-[68px]" : "w-[236px]"} shrink-0 glass-rail border-r flex flex-col h-screen sticky top-0 z-20 transition-[width] duration-[var(--duration-normal)] ease-[var(--ease-out)] overflow-hidden`}
     >
-      {/* 品牌行 + 收起/展开开关 */}
-      <div className={`px-3 py-5 border-b border-[var(--dash-border)] flex flex-col ${collapsed ? "items-center gap-3" : "gap-3"}`}>
-        <div className={`flex items-center w-full ${collapsed ? "justify-center" : "justify-between px-3"}`}>
-          <Link
-            href="/dashboard"
-            className={collapsed ? "hidden" : "text-[16px] font-semibold tracking-tight text-[var(--dash-text)] hover:opacity-60 transition-opacity whitespace-nowrap overflow-hidden"}
-            style={{ fontFamily: "Plus Jakarta Sans, system-ui, sans-serif" }}
-          >
-            {collapsed ? "S" : t.dashBrand}
-          </Link>
+      {/* 品牌行 + 折叠按钮 */}
+      <div className={`px-3 py-5 border-b border-[var(--glass-border)] flex flex-col ${collapsed ? "items-center gap-2" : "gap-2"}`}>
+        <div className={`flex items-center w-full ${collapsed ? "justify-center" : "justify-between pl-2 pr-0.5"}`}>
+          {!collapsed && (
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-2.5 min-w-0 hover:opacity-75 transition-opacity"
+            >
+              <BrandMark />
+              <div className="min-w-0">
+                <span className="serif block text-[16px] font-semibold tracking-tight leading-none text-[var(--dash-text)] truncate">
+                  {lang === "zh" ? settings.siteName || "慢日志" : settings.siteNameEn || "SlowLog"}
+                </span>
+                <span className="mono block text-[9px] tracking-[0.22em] uppercase text-[var(--dash-muted)] mt-1 truncate">
+                  {lang === "zh" ? "写作台 · STUDIO" : "EDITORIAL STUDIO"}
+                </span>
+              </div>
+            </Link>
+          )}
           <button
+            type="button"
             onClick={toggleCollapsed}
             aria-label={collapsed ? t.dashExpand : t.dashCollapse}
             aria-expanded={!collapsed}
             title={collapsed ? t.dashExpand : t.dashCollapse}
-            className="w-12 h-12 flex items-center justify-center text-[var(--dash-muted)] hover:text-[var(--dash-text)] hover:bg-[var(--dash-bg)] rounded-none transition-colors"
+            className="w-10 h-10 flex items-center justify-center text-[var(--dash-muted)] hover:text-[var(--dash-text)] hover:bg-[var(--dash-bg)]/70 rounded-none transition-colors shrink-0"
           >
-            {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+            {collapsed ? <PanelLeftOpen className="w-4 h-4 stroke-[1.6]" /> : <PanelLeftClose className="w-4 h-4 stroke-[1.6]" />}
           </button>
         </div>
-        {!collapsed && (
-          <p className="px-3 text-[11px] tracking-wide text-[var(--dash-muted)] whitespace-nowrap overflow-hidden transition-opacity duration-[var(--duration-exit)]">
-            {t.dashTagline}
-          </p>
-        )}
       </div>
 
-      {/* 导航：展开=图标+文字；收起=图标居中 + title 提示 */}
-      <nav className={`flex-1 py-6 space-y-1 ${collapsed ? "px-2" : "px-3"}`}>
+      {/* 主导航 */}
+      <nav aria-label={t.dashOverview} className={`flex-1 py-5 space-y-0.5 ${collapsed ? "px-2" : "px-3"}`}>
+        {!collapsed && (
+          <p className="px-3 pb-2 mono text-[9px] tracking-[0.22em] uppercase text-[var(--dash-muted)]/75">
+            {lang === "zh" ? "工作区" : "Workspace"}
+          </p>
+        )}
         {nav.map((item) => {
           const active = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))
           const Icon = item.icon
@@ -102,36 +141,58 @@ export function Sidebar() {
               href={item.href}
               prefetch={true}
               title={item.label}
-              className={`${rowBase} ${collapsed ? "justify-center w-full h-10" : "gap-3 px-3 py-2.5 text-sm border-l-[3px]"} ${active ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)] font-medium border-[var(--dash-accent)]" : "text-[var(--dash-muted)] border-transparent hover:text-[var(--dash-text)] hover:bg-[var(--dash-bg)]"} focus-visible:outline-[var(--dash-accent)]`}
+              aria-current={active ? "page" : undefined}
+              className={`${rowBase} ${collapsed ? "justify-center w-full" : "gap-3 px-3 text-[13px]"} ${
+                active
+                  ? "bg-[var(--dash-accent-soft)] text-[var(--dash-text)] font-medium"
+                  : "text-[var(--dash-muted)] hover:text-[var(--dash-text)] hover:bg-[var(--dash-bg)]/65"
+              }`}
             >
-              <Icon className="w-4 h-4 shrink-0" /> {!collapsed && <span className="whitespace-nowrap overflow-hidden transition-opacity duration-[var(--duration-exit)]">{item.label}</span>}
+              {active && (
+                <span className="absolute left-0 top-2 bottom-2 w-[2px] bg-[var(--dash-accent)]" aria-hidden />
+              )}
+              <Icon className={`w-4 h-4 shrink-0 stroke-[1.6] ${active ? "text-[var(--dash-accent)]" : ""}`} />
+              {!collapsed && <span className="whitespace-nowrap overflow-hidden">{item.label}</span>}
             </Link>
           )
         })}
       </nav>
 
-      {/* 页脚：第一行 前台+登出；第二行 主题+语言 */}
-      <div className={`p-3 border-t border-[var(--dash-border)] space-y-2 ${collapsed ? "flex flex-col items-center" : ""}`}>
+      {/* 底部实用区：前台 / GitHub / 主题 / 语言 / 登出 */}
+      <div className={`p-3 border-t border-[var(--glass-border)] space-y-0.5 ${collapsed ? "flex flex-col items-center" : ""}`}>
         <Link
           href="/"
           title={t.dashFront}
-          className={`${rowBase} ${collapsed ? "justify-center w-full h-10" : "w-full gap-3 px-3 py-2 text-sm text-[var(--dash-muted)] hover:text-[var(--dash-text)] hover:bg-[var(--dash-bg)]"}`}
+          className={`${rowBase} ${collapsed ? "justify-center w-full" : "w-full gap-3 px-3 text-[13px]"} text-[var(--dash-muted)] hover:text-[var(--dash-text)] hover:bg-[var(--dash-bg)]/65`}
         >
-          <ExternalLink className="w-4 h-4 shrink-0" />
+          <ExternalLink className="w-4 h-4 shrink-0 stroke-[1.6]" />
           {!collapsed && <span className="whitespace-nowrap">{t.dashFront}</span>}
         </Link>
-        <button
-          onClick={() => signOut({ callbackUrl: "/login" })}
-          title={t.dashLogout}
-          className={`${rowBase} ${collapsed ? "justify-center w-full h-10" : "w-full gap-3 px-3 py-2 text-sm text-[var(--dash-muted)] hover:text-[var(--dash-danger)] hover:bg-[var(--dash-danger-soft)]"}`}
+        <a
+          href={githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="GitHub"
+          className={`${rowBase} ${collapsed ? "justify-center w-full" : "w-full gap-3 px-3 text-[13px]"} text-[var(--dash-muted)] hover:text-[var(--dash-text)] hover:bg-[var(--dash-bg)]/65`}
         >
-          <LogOut className="w-4 h-4 shrink-0" />
-          {!collapsed && <span className="whitespace-nowrap">{t.dashLogout}</span>}
-        </button>
+          <GitHubGlyph className="w-4 h-4 shrink-0" />
+          {!collapsed && <span className="whitespace-nowrap">GitHub</span>}
+        </a>
         <ThemeToggle variant={collapsed ? "icon" : "row"} />
         <LanguageSwitcher variant={collapsed ? "icon" : "row"} ghost />
+        <button
+          type="button"
+          onClick={() => signOut({ callbackUrl: "/login" })}
+          title={t.dashLogout}
+          className={`${rowBase} ${collapsed ? "justify-center w-full" : "w-full gap-3 px-3 text-[13px]"} text-[var(--dash-muted)] hover:text-[var(--dash-danger)] hover:bg-[var(--dash-danger-soft)]`}
+        >
+          <LogOut className="w-4 h-4 shrink-0 stroke-[1.6]" />
+          {!collapsed && <span className="whitespace-nowrap">{t.dashLogout}</span>}
+        </button>
         {!collapsed && (
-          <p className="px-1 pt-1 text-[11px] tracking-wide text-[var(--dash-muted)] whitespace-nowrap overflow-hidden">© {new Date().getFullYear()} {lang === "zh" ? "慢日志" : "SlowLog"} · {t.dashFocus}</p>
+          <p className="px-3 pt-2.5 mono text-[10px] tracking-[0.08em] text-[var(--dash-muted)]/70 whitespace-nowrap overflow-hidden">
+            © {new Date().getFullYear()} {lang === "zh" ? "慢日志" : "SlowLog"} · {t.dashFocus}
+          </p>
         )}
       </div>
     </aside>

@@ -19,14 +19,15 @@ export function LanguageSwitcher({ size = "md", ghost = false, variant = "icon" 
   if (variant === "row") {
     return (
       <button
+        type="button"
         onClick={() => setLang(lang === "zh" ? "en" : "zh")}
-        className="w-full flex items-center gap-3 px-3 py-2 text-sm text-[var(--dash-muted)] hover:text-[var(--dash-text)] hover:bg-[var(--dash-bg)] transition-colors rounded-none"
+        className="w-full min-h-[44px] flex items-center gap-3 px-3 text-[13px] text-[var(--dash-muted)] hover:text-[var(--dash-text)] hover:bg-[var(--dash-bg)]/65 transition-colors rounded-none"
         title={lang === "zh" ? t.switchToEn : t.switchToZh}
         aria-label={lang === "zh" ? t.switchToEn : t.switchToZh}
       >
-        <Languages className="w-4 h-4 shrink-0" />
+        <Languages className="w-4 h-4 shrink-0 stroke-[1.6]" />
         <span className="whitespace-nowrap">{lang === "zh" ? "语言" : "Language"}</span>
-        <span className="ml-auto mono text-[11px] tracking-[0.14em] uppercase">{lang === "zh" ? "中" : "EN"}</span>
+        <span className="ml-auto mono text-[10px] tracking-[0.14em] uppercase">{lang === "zh" ? "中" : "EN"}</span>
       </button>
     );
   }

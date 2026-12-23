@@ -1,20 +1,35 @@
-"use client";
+"use client"
 
-import { useLang } from "@/lib/lang-context";
+import Link from "next/link"
+import { useLang } from "@/lib/lang-context"
+import { BrandMark } from "@/components/ui/Panel"
+import { ThemeToggle } from "@/components/ThemeToggle"
 
 export function MDashTopbar({ userName }: { userName: string }) {
-  const { t } = useLang();
+  const { t, lang } = useLang()
   return (
-    <div className="sticky top-0 z-40 bg-[var(--dash-card)]/95 backdrop-blur-xl border-b border-[var(--dash-border)]">
-      <div className="w-full mx-auto px-4 h-14 flex items-center justify-between">
-        <span className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-full bg-[var(--yh-text)] text-[var(--yh-bg)] flex items-center justify-center serif italic text-[11px] shrink-0">S</span>
-          <span className="font-semibold text-[14px] tracking-tight text-[var(--dash-text)]">{t.dashBrand}</span>
-        </span>
-        <span className="mono text-[10px] tracking-[0.14em] uppercase text-[var(--dash-muted)]">
-          {userName}
-        </span>
+    <header className="sticky top-0 z-40 glass-bar border-b">
+      <div className="w-full mx-auto px-4 h-14 flex items-center justify-between gap-2">
+        <Link href="/m/dashboard" className="flex items-center gap-2.5 min-w-0 active:opacity-60">
+          <BrandMark className="w-6 h-6 text-[11px]" />
+          <div className="min-w-0">
+            <span className="serif font-semibold text-[15px] tracking-tight text-[var(--dash-text)] block leading-none truncate">
+              {t.dashBrand}
+            </span>
+            <span className="mono text-[9px] tracking-[0.18em] uppercase text-[var(--dash-muted)] block mt-0.5 truncate">
+              {lang === "zh" ? "写作台" : "Studio"}
+            </span>
+          </div>
+        </Link>
+        <div className="flex items-center gap-1 shrink-0">
+          {userName && (
+            <span className="mono text-[10px] tracking-[0.12em] uppercase text-[var(--dash-muted)] max-w-[110px] truncate mr-1">
+              {userName}
+            </span>
+          )}
+          <ThemeToggle size="sm" />
+        </div>
       </div>
-    </div>
-  );
+    </header>
+  )
 }

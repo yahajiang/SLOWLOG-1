@@ -50,8 +50,9 @@ export function ThemeToggle({ size = "md", variant = "icon" }: ThemeToggleProps)
     // 侧边栏全宽行：与导航/前台/登出行完全同款
     return (
       <button
+        type="button"
         onClick={toggle}
-        className="w-full flex items-center gap-3 px-3 py-2 text-sm text-[var(--dash-muted)] hover:text-[var(--dash-text)] hover:bg-[var(--dash-bg)] transition-colors rounded-none"
+        className="w-full min-h-[44px] flex items-center gap-3 px-3 text-[13px] text-[var(--dash-muted)] hover:text-[var(--dash-text)] hover:bg-[var(--dash-bg)]/65 transition-colors rounded-none"
         aria-label={label}
         title={label}
       >

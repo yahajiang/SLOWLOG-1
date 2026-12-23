@@ -1,14 +1,35 @@
 import type { ReactNode } from "react"
 
-// 后台页面主标题的唯一实现。
-// 走 Plus Jakarta Sans 西文界面族；20px 是界面级标题，不是阅读标题，所以刻意不进衬线族。
-export function AdminTitle({ children, className = "" }: { children: ReactNode; className?: string }) {
+/**
+ * 后台页面主标题（书卷编辑部风）：
+ * 统一前台 serif 衬线语感，辅以可选的 mono 栏标与副标题，告别割裂的纯工具字体。
+ */
+export function AdminTitle({
+  children,
+  kicker,
+  subtitle,
+  className = "",
+}: {
+  children: ReactNode
+  kicker?: string
+  subtitle?: string
+  className?: string
+}) {
   return (
-    <h1
-      className={`text-xl font-semibold tracking-tight text-[var(--dash-text)]${className ? ` ${className}` : ""}`}
-      style={{ fontFamily: "Plus Jakarta Sans, system-ui, sans-serif" }}
-    >
-      {children}
-    </h1>
+    <div className={className}>
+      {kicker && (
+        <p className="mono text-[10px] tracking-[0.22em] uppercase text-[var(--dash-muted)] mb-1">
+          {kicker}
+        </p>
+      )}
+      <h1 className="serif text-[26px] sm:text-[28px] font-semibold tracking-tight leading-tight text-[var(--dash-text)]">
+        {children}
+      </h1>
+      {subtitle && (
+        <p className="text-[13px] text-[var(--dash-muted)] mt-1.5 leading-relaxed">
+          {subtitle}
+        </p>
+      )}
+    </div>
   )
 }

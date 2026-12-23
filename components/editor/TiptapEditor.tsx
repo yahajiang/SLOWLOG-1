@@ -27,16 +27,37 @@ import { ReactNodeViewRenderer } from "@tiptap/react"
 import { ResizableImageView } from "./ResizableImageView"
 import { ColorPicker } from "./ColorPicker"
 import {
-  Bold, Italic, Underline as UnderlineIcon, Highlighter, Code2,
-  Heading1, Heading2, Heading3, Heading4, Quote,
-  List, ListOrdered, CheckSquare,
-  Link as LinkIcon, Image as ImageIcon, Minus, Upload,
-  Undo2, Redo2, AlignLeft, AlignCenter, AlignRight,
-  Table as TableIcon, Paintbrush, Eraser, ChevronDown, Type
+  Bold,
+  Italic,
+  Underline as UnderlineIcon,
+  Highlighter,
+  Code2,
+  Heading1,
+  Heading2,
+  Heading3,
+  Heading4,
+  Quote,
+  List,
+  ListOrdered,
+  CheckSquare,
+  Link as LinkIcon,
+  Image as ImageIcon,
+  Minus,
+  Upload,
+  Undo2,
+  Redo2,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Table as TableIcon,
+  Paintbrush,
+  Eraser,
+  ChevronDown,
+  Type,
 } from "lucide-react"
 
-// 工具栏图标钮一档实现（7 处此前逐字相同；尺寸/悬停/过渡任何一次调整都要扫 7 行）
-const ICON_BTN = "p-1.5 rounded-none text-[var(--yh-muted)] hover:bg-[var(--yh-border)] hover:text-[var(--dash-text)] transition-all duration-[var(--duration-fast)]";
+const ICON_BTN =
+  "p-1.5 rounded-none text-[var(--dash-muted)] hover:bg-[var(--dash-bg)]/80 hover:text-[var(--dash-text)] transition-colors duration-[var(--duration-fast)]"
 
 const lowlight = createLowlight(common)
 
@@ -73,25 +94,57 @@ async function uploadImageFile(file: File): Promise<string> {
   return item.url as string
 }
 
-export function TiptapEditor({ content, onUpdate, editable = true }: { content: any; onUpdate: (json: any) => void; editable?: boolean }) {
+type OpenMenu = null | "title" | "list" | "align" | "textColor" | "highlight"
+
+export function TiptapEditor({
+  content,
+  onUpdate,
+  editable = true,
+}: {
+  content: any
+  onUpdate: (json: any) => void
+  editable?: boolean
+}) {
   const fileRef = useRef<HTMLInputElement>(null)
+  const toolbarRef = useRef<HTMLDivElement>(null)
   const [linkOpen, setLinkOpen] = useState(false)
   const [imageUrlOpen, setImageUrlOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const [titleOpen, setTitleOpen] = useState(false)
-  const [listOpen, setListOpen] = useState(false)
-  const [alignOpen, setAlignOpen] = useState(false)
-  const [textColorOpen, setTextColorOpen] = useState(false)
-  const [highlightColorOpen, setHighlightColorOpen] = useState(false)
+  const [openMenu, setOpenMenu] = useState<OpenMenu>(null)
   const { toast } = useToast()
-  const { t } = useLang()
+  const { t, lang } = useLang()
+  const zh = lang === "zh"
+
+  const toggleMenu = (name: Exclude<OpenMenu, null>) =>
+    setOpenMenu((prev) => (prev === name ? null : name))
+
+  // 点击工具栏外或按 Esc 关闭已展开的下拉菜单
+  useEffect(() => {
+    if (!openMenu) return
+    const onDoc = (e: MouseEvent) => {
+      if (!toolbarRef.current?.contains(e.target as Node)) setOpenMenu(null)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenu(null)
+    }
+    document.addEventListener("mousedown", onDoc)
+    document.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("mousedown", onDoc)
+      document.removeEventListener("keydown", onKey)
+    }
+  }, [openMenu])
 
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ codeBlock: false, heading: { levels: [1, 2, 3, 4] }, link: false, underline: false }),
       Link.configure({ openOnClick: false, autolink: true }),
       ResizableImage.configure({ inline: false, allowBase64: false }),
-      Placeholder.configure({ placeholder: "输入 / 呼出命令，支持标题、列表、图片、表格...  选中文字可单独设置粗体/高亮" }),
+      Placeholder.configure({
+        placeholder: zh
+          ? "开始书写… 支持拖拽或粘贴图片，选中文字即可快速设置粗体、高亮与链接"
+          : "Begin writing… drop or paste images, select text for inline formatting",
+      }),
       Typography,
       TaskList,
       TaskItem.configure({ nested: true }),
@@ -129,12 +182,17 @@ export function TiptapEditor({ content, onUpdate, editable = true }: { content: 
     if (!list.length) return
     setUploading(true)
     for (const file of list) {
-      if (file.size > 5 * 1024 * 1024) { toast(t.toastLimit5mb, "error"); continue }
+      if (file.size > 5 * 1024 * 1024) {
+        toast(t.toastLimit5mb, "error")
+        continue
+      }
       try {
         const url = await uploadImageFile(file)
         editor.chain().focus().setImage({ src: url, alt: file.name }).run()
         toast(t.toastImageInserted, "success")
-      } catch (e: any) { toast(e.message || t.toastUploadFail, "error") }
+      } catch (e: any) {
+        toast(e.message || t.toastUploadFail, "error")
+      }
     }
     setUploading(false)
   }
@@ -147,216 +205,477 @@ export function TiptapEditor({ content, onUpdate, editable = true }: { content: 
       if (!e.dataTransfer?.files.length) return
       if (!Array.from(e.dataTransfer.files).some((f) => f.type.startsWith("image/"))) return
       e.preventDefault()
-      handleFiles(e.dataTransfer.files)
+      void handleFiles(e.dataTransfer.files)
     }
     const onPaste = (e: ClipboardEvent) => {
-      const imgs = e.clipboardData?.files ? Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/")) : []
-      if (imgs.length) { e.preventDefault(); handleFiles(imgs as unknown as FileList) }
+      const imgs = e.clipboardData?.files
+        ? Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/"))
+        : []
+      if (imgs.length) {
+        e.preventDefault()
+        void handleFiles(imgs as unknown as FileList)
+      }
     }
     el.addEventListener("drop", onDrop as any)
     el.addEventListener("paste", onPaste as any)
-    return () => { el.removeEventListener("drop", onDrop as any); el.removeEventListener("paste", onPaste as any) }
+    return () => {
+      el.removeEventListener("drop", onDrop as any)
+      el.removeEventListener("paste", onPaste as any)
+    }
   }, [editor])
 
-  if (!editor) return <div className="p-8 text-sm text-[var(--yh-muted)]">加载编辑器...</div>
+  if (!editor) {
+    return (
+      <div className="p-8 mono text-xs tracking-[0.14em] uppercase text-[var(--dash-muted)]">
+        {zh ? "加载编辑器…" : "Loading editor…"}
+      </div>
+    )
+  }
+
+  const bubbleBtn = (active: boolean) =>
+    `p-1.5 rounded-none transition-colors ${
+      active
+        ? "bg-[var(--dash-accent)] text-white"
+        : "text-[var(--dash-bg)] hover:bg-white/15 dark:hover:bg-black/15"
+    }`
 
   return (
     <div className="tiptap-editor">
-      {/* BubbleMenu 选中文字浮出 */}
-      <BubbleMenu editor={editor} shouldShow={({ state }) => !state.selection.empty} className="flex items-center gap-0.5 p-1 bg-[var(--dash-text)] text-[var(--dash-bg)] rounded-none shadow-[var(--shadow-float)] border border-[var(--dash-border)]">
+      {/* BubbleMenu 选中文字浮出（修正深底反相 hover 可见度） */}
+      <BubbleMenu
+        editor={editor}
+        shouldShow={({ state }) => !state.selection.empty}
+        className="flex items-center gap-0.5 p-1 bg-[var(--dash-text)] text-[var(--dash-bg)] rounded-none shadow-[var(--shadow-pop)] border border-[var(--dash-border)]/40"
+      >
         {[
-          { icon: <Bold className="w-3.5 h-3.5" />, label: "粗体", action: () => editor.chain().focus().toggleBold().run(), active: editor.isActive("bold") },
-          { icon: <Italic className="w-3.5 h-3.5" />, label: "斜体", action: () => editor.chain().focus().toggleItalic().run(), active: editor.isActive("italic") },
-          { icon: <UnderlineIcon className="w-3.5 h-3.5" />, label: "下划线", action: () => editor.chain().focus().toggleUnderline().run(), active: editor.isActive("underline") },
-          { icon: <Highlighter className="w-3.5 h-3.5" />, label: "高亮", action: () => editor.chain().focus().toggleHighlight().run(), active: editor.isActive("highlight") },
+          { icon: <Bold className="w-3.5 h-3.5" />, label: zh ? "粗体" : "Bold", action: () => editor.chain().focus().toggleBold().run(), active: editor.isActive("bold") },
+          { icon: <Italic className="w-3.5 h-3.5" />, label: zh ? "斜体" : "Italic", action: () => editor.chain().focus().toggleItalic().run(), active: editor.isActive("italic") },
+          { icon: <UnderlineIcon className="w-3.5 h-3.5" />, label: zh ? "下划线" : "Underline", action: () => editor.chain().focus().toggleUnderline().run(), active: editor.isActive("underline") },
+          { icon: <Highlighter className="w-3.5 h-3.5" />, label: zh ? "高亮" : "Highlight", action: () => editor.chain().focus().toggleHighlight().run(), active: editor.isActive("highlight") },
         ].map((item) => (
-          <button key={item.label} title={item.label} onMouseDown={(e) => e.preventDefault()} onClick={item.action}
-            className={`p-1.5 rounded-none transition-colors ${item.active ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)]" : "hover:bg-[var(--dash-bg)]"}`}>{item.icon}</button>
+          <button
+            key={item.label}
+            type="button"
+            title={item.label}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={item.action}
+            className={bubbleBtn(item.active)}
+          >
+            {item.icon}
+          </button>
         ))}
-        <div className="w-px h-4 bg-[var(--dash-border)] mx-0.5" />
-        <button title="行内代码" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().toggleCode().run()}
-          className={`p-1.5 rounded-none transition-colors ${editor.isActive("code") ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)]" : "hover:bg-[var(--dash-bg)]"}`}><Code2 className="w-3.5 h-3.5" /></button>
-        <button title="链接" onMouseDown={(e) => e.preventDefault()} onClick={() => setLinkOpen(true)}
-          className={`p-1.5 rounded-none transition-colors ${editor.isActive("link") ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)]" : "hover:bg-[var(--dash-bg)]"}`}><LinkIcon className="w-3.5 h-3.5" /></button>
+        <div className="w-px h-4 bg-current opacity-20 mx-0.5" />
+        <button
+          type="button"
+          title={zh ? "行内代码" : "Inline code"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => editor.chain().focus().toggleCode().run()}
+          className={bubbleBtn(editor.isActive("code"))}
+        >
+          <Code2 className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          title={zh ? "链接" : "Link"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setLinkOpen(true)}
+          className={bubbleBtn(editor.isActive("link"))}
+        >
+          <LinkIcon className="w-3.5 h-3.5" />
+        </button>
       </BubbleMenu>
 
-      {/* FloatingMenu 空行 */}
-      <FloatingMenu editor={editor} className="flex items-center gap-0.5 p-1 bg-[var(--yh-bg)] border border-[var(--yh-border)] rounded-none shadow-[var(--shadow-pop)]">
-        <button title="H2" onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} className="p-1.5 rounded-none hover:bg-[var(--dash-card)]"><Heading2 className="w-3.5 h-3.5" /></button>
-        <button title="列表" onClick={() => editor.chain().focus().toggleBulletList().run()} className="p-1.5 rounded-none hover:bg-[var(--dash-card)]"><List className="w-3.5 h-3.5" /></button>
-        <button title="图片" onClick={() => fileRef.current?.click()} className="p-1.5 rounded-none hover:bg-[var(--dash-card)]"><ImageIcon className="w-3.5 h-3.5" /></button>
-        <button title="代码块" onClick={() => editor.chain().focus().toggleCodeBlock().run()} className="p-1.5 rounded-none hover:bg-[var(--dash-card)]"><Code2 className="w-3.5 h-3.5" /></button>
+      {/* FloatingMenu 空行快捷插槽（磨砂玻璃） */}
+      <FloatingMenu
+        editor={editor}
+        className="flex items-center gap-0.5 p-1 glass-dialog border rounded-none"
+      >
+        <button type="button" title="H2" onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} className={ICON_BTN}>
+          <Heading2 className="w-3.5 h-3.5" />
+        </button>
+        <button type="button" title={zh ? "列表" : "List"} onClick={() => editor.chain().focus().toggleBulletList().run()} className={ICON_BTN}>
+          <List className="w-3.5 h-3.5" />
+        </button>
+        <button type="button" title={zh ? "图片" : "Image"} onClick={() => fileRef.current?.click()} className={ICON_BTN}>
+          <ImageIcon className="w-3.5 h-3.5" />
+        </button>
+        <button type="button" title={zh ? "代码块" : "Code block"} onClick={() => editor.chain().focus().toggleCodeBlock().run()} className={ICON_BTN}>
+          <Code2 className="w-3.5 h-3.5" />
+        </button>
       </FloatingMenu>
 
-      {/* 工具栏 - 固定在顶部 */}
-      <div className="bg-[var(--dash-card)] border-b border-[var(--yh-border)] px-4 py-1.5 flex flex-wrap items-center gap-0.5 sticky top-0 z-10 shadow-[var(--shadow-card)]">
-          {/* 标题下拉 */}
-          <div className="relative">
-            <button title="标题" onMouseDown={(e) => e.preventDefault()} onClick={() => { setTitleOpen(!titleOpen); setListOpen(false); setAlignOpen(false); setTextColorOpen(false); setHighlightColorOpen(false); }}
-              className={`flex items-center gap-1 px-2 py-1.5 rounded-none text-sm transition-all duration-[var(--duration-fast)] ${editor.isActive("heading") ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)]" : "text-[var(--yh-muted)] hover:bg-[var(--yh-border)]"}`}>
-              <Type className="w-4 h-4" />
-              <span className="text-xs font-medium">{editor.isActive("heading", { level: 1 }) ? "H1" : editor.isActive("heading", { level: 2 }) ? "H2" : editor.isActive("heading", { level: 3 }) ? "H3" : editor.isActive("heading", { level: 4 }) ? "H4" : "标题"}</span>
-              <ChevronDown className="w-3 h-3" />
-            </button>
-            {titleOpen && (
-              <div className="absolute top-full left-0 mt-1 bg-[var(--dash-card)] border border-[var(--yh-border)] rounded-none shadow-[var(--shadow-pop)] py-1 z-50 min-w-[120px]">
-                {[
-                  { level: 1 as const, label: "标题 1", icon: <Heading1 className="w-4 h-4" /> },
-                  { level: 2 as const, label: "标题 2", icon: <Heading2 className="w-4 h-4" /> },
-                  { level: 3 as const, label: "标题 3", icon: <Heading3 className="w-4 h-4" /> },
-                  { level: 4 as const, label: "标题 4", icon: <Heading4 className="w-4 h-4" /> },
-                  { level: 0 as const, label: "正文", icon: <Type className="w-4 h-4" /> },
-                ].map((item) => (
-                  <button key={item.level} onMouseDown={(e) => e.preventDefault()} onClick={() => {
-                    if (item.level === 0) editor.chain().focus().setParagraph().run()
-                    else editor.chain().focus().toggleHeading({ level: item.level }).run()
-                    setTitleOpen(false)
-                  }} className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-[var(--dash-card)] ${editor.isActive("heading", { level: item.level }) || (item.level === 0 && editor.isActive("paragraph") && !editor.isActive("heading")) ? "bg-[var(--dash-info-soft)] text-[var(--dash-info)]" : "text-[var(--dash-text)]"}`}>
-                    {item.icon}<span>{item.label}</span>
+      {/* 吸顶和纸高模糊工具栏 */}
+      <div
+        ref={toolbarRef}
+        className="glass-bar border px-3 py-1.5 mb-5 flex flex-wrap items-center gap-0.5 sticky top-0 z-10"
+      >
+        {/* 标题下拉 */}
+        <div className="relative">
+          <button
+            type="button"
+            title={zh ? "标题级别" : "Heading"}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => toggleMenu("title")}
+            className={`flex items-center gap-1 px-2 py-1.5 rounded-none text-xs transition-colors ${
+              editor.isActive("heading")
+                ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)] font-medium"
+                : "text-[var(--dash-muted)] hover:bg-[var(--dash-bg)]/80 hover:text-[var(--dash-text)]"
+            }`}
+          >
+            <Type className="w-3.5 h-3.5" />
+            <span>
+              {editor.isActive("heading", { level: 1 })
+                ? "H1"
+                : editor.isActive("heading", { level: 2 })
+                ? "H2"
+                : editor.isActive("heading", { level: 3 })
+                ? "H3"
+                : editor.isActive("heading", { level: 4 })
+                ? "H4"
+                : zh
+                ? "正文"
+                : "Text"}
+            </span>
+            <ChevronDown className="w-3 h-3" />
+          </button>
+          {openMenu === "title" && (
+            <div className="absolute top-full left-0 mt-1 glass-dialog border rounded-none py-1 z-50 min-w-[130px] panel-in">
+              {[
+                { level: 1 as const, label: zh ? "标题 1" : "Heading 1", icon: <Heading1 className="w-3.5 h-3.5" /> },
+                { level: 2 as const, label: zh ? "标题 2" : "Heading 2", icon: <Heading2 className="w-3.5 h-3.5" /> },
+                { level: 3 as const, label: zh ? "标题 3" : "Heading 3", icon: <Heading3 className="w-3.5 h-3.5" /> },
+                { level: 4 as const, label: zh ? "标题 4" : "Heading 4", icon: <Heading4 className="w-3.5 h-3.5" /> },
+                { level: 0 as const, label: zh ? "正文" : "Paragraph", icon: <Type className="w-3.5 h-3.5" /> },
+              ].map((item) => {
+                const active =
+                  item.level === 0
+                    ? editor.isActive("paragraph") && !editor.isActive("heading")
+                    : editor.isActive("heading", { level: item.level })
+                return (
+                  <button
+                    key={item.level}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      if (item.level === 0) editor.chain().focus().setParagraph().run()
+                      else editor.chain().focus().toggleHeading({ level: item.level }).run()
+                      setOpenMenu(null)
+                    }}
+                    className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs transition-colors ${
+                      active
+                        ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)] font-medium"
+                        : "text-[var(--dash-text)] hover:bg-[var(--dash-bg)]/80"
+                    }`}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
                   </button>
-                ))}
-              </div>
-            )}
-          </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
 
-          <div className="w-px h-4 bg-[var(--yh-border)] mx-0.5" />
+        <div className="w-px h-4 bg-[var(--dash-border)] mx-1" />
 
-          {/* 文本格式 */}
-          {[
-            { icon: <Bold className="w-4 h-4" />, label: "粗体", active: editor.isActive("bold"), action: () => editor.chain().focus().toggleBold().run() },
-            { icon: <Italic className="w-4 h-4" />, label: "斜体", active: editor.isActive("italic"), action: () => editor.chain().focus().toggleItalic().run() },
-            { icon: <UnderlineIcon className="w-4 h-4" />, label: "下划线", active: editor.isActive("underline"), action: () => editor.chain().focus().toggleUnderline().run() },
-          ].map((item) => (
-            <button key={item.label} title={item.label} onMouseDown={(e) => e.preventDefault()} onClick={item.action}
-              className={`p-1.5 rounded-none transition-all duration-[var(--duration-fast)] ${item.active ? "bg-[var(--dash-warn-soft)] text-[var(--dash-warn)]" : "text-[var(--yh-muted)] hover:bg-[var(--yh-border)] hover:text-[var(--dash-text)]"}`}>
-              {item.icon}
-            </button>
-          ))}
+        {/* 文本格式 */}
+        {[
+          { icon: <Bold className="w-3.5 h-3.5" />, label: zh ? "粗体" : "Bold", active: editor.isActive("bold"), action: () => editor.chain().focus().toggleBold().run() },
+          { icon: <Italic className="w-3.5 h-3.5" />, label: zh ? "斜体" : "Italic", active: editor.isActive("italic"), action: () => editor.chain().focus().toggleItalic().run() },
+          { icon: <UnderlineIcon className="w-3.5 h-3.5" />, label: zh ? "下划线" : "Underline", active: editor.isActive("underline"), action: () => editor.chain().focus().toggleUnderline().run() },
+        ].map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            title={item.label}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={item.action}
+            className={`p-1.5 rounded-none transition-colors ${
+              item.active
+                ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)]"
+                : "text-[var(--dash-muted)] hover:bg-[var(--dash-bg)]/80 hover:text-[var(--dash-text)]"
+            }`}
+          >
+            {item.icon}
+          </button>
+        ))}
 
-          <div className="w-px h-4 bg-[var(--yh-border)] mx-0.5" />
+        <div className="w-px h-4 bg-[var(--dash-border)] mx-1" />
 
-          {/* 链接/图片 */}
-          <button title="链接" onMouseDown={(e) => e.preventDefault()} onClick={() => setLinkOpen(true)}
-            className={ICON_BTN}><LinkIcon className="w-4 h-4" /></button>
-          <button title="图片" onMouseDown={(e) => e.preventDefault()} onClick={() => fileRef.current?.click()} disabled={uploading}
-            className={`${ICON_BTN} disabled:opacity-50`}><Upload className="w-4 h-4" /></button>
+        {/* 链接/图片 */}
+        <button type="button" title={zh ? "插入链接" : "Insert link"} onMouseDown={(e) => e.preventDefault()} onClick={() => setLinkOpen(true)} className={ICON_BTN}>
+          <LinkIcon className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          title={zh ? "上传图片" : "Upload image"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          className={`${ICON_BTN} disabled:opacity-45`}
+        >
+          <Upload className="w-3.5 h-3.5" />
+        </button>
 
-          <div className="w-px h-4 bg-[var(--yh-border)] mx-0.5" />
+        <div className="w-px h-4 bg-[var(--dash-border)] mx-1" />
 
-          {/* 列表下拉 */}
-          <div className="relative">
-            <button title="列表" onMouseDown={(e) => e.preventDefault()} onClick={() => { setListOpen(!listOpen); setTitleOpen(false); setAlignOpen(false); setTextColorOpen(false); setHighlightColorOpen(false); }}
-              className={`flex items-center gap-1 px-2 py-1.5 rounded-none text-sm transition-all duration-[var(--duration-fast)] ${editor.isActive("bulletList") || editor.isActive("orderedList") || editor.isActive("taskList") ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)]" : "text-[var(--yh-muted)] hover:bg-[var(--yh-border)]"}`}>
-              <List className="w-4 h-4" />
-              <span className="text-xs font-medium">{editor.isActive("bulletList") ? "无序" : editor.isActive("orderedList") ? "有序" : editor.isActive("taskList") ? "任务" : "列表"}</span>
-              <ChevronDown className="w-3 h-3" />
-            </button>
-            {listOpen && (
-              <div className="absolute top-full left-0 mt-1 bg-[var(--dash-card)] border border-[var(--yh-border)] rounded-none shadow-[var(--shadow-pop)] py-1 z-50 min-w-[120px]">
-                {[
-                  { action: () => editor.chain().focus().toggleBulletList().run(), active: editor.isActive("bulletList"), label: "无序列表", icon: <List className="w-4 h-4" /> },
-                  { action: () => editor.chain().focus().toggleOrderedList().run(), active: editor.isActive("orderedList"), label: "有序列表", icon: <ListOrdered className="w-4 h-4" /> },
-                  { action: () => editor.chain().focus().toggleTaskList().run(), active: editor.isActive("taskList"), label: "任务列表", icon: <CheckSquare className="w-4 h-4" /> },
-                ].map((item) => (
-                  <button key={item.label} onMouseDown={(e) => e.preventDefault()} onClick={() => { item.action(); setListOpen(false); }}
-                    className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-[var(--dash-card)] ${item.active ? "bg-[var(--dash-ok-soft)] text-[var(--dash-ok)]" : "text-[var(--dash-text)]"}`}>
-                    {item.icon}<span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+        {/* 列表下拉 */}
+        <div className="relative">
+          <button
+            type="button"
+            title={zh ? "列表" : "Lists"}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => toggleMenu("list")}
+            className={`flex items-center gap-1 px-2 py-1.5 rounded-none text-xs transition-colors ${
+              editor.isActive("bulletList") || editor.isActive("orderedList") || editor.isActive("taskList")
+                ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)] font-medium"
+                : "text-[var(--dash-muted)] hover:bg-[var(--dash-bg)]/80 hover:text-[var(--dash-text)]"
+            }`}
+          >
+            <List className="w-3.5 h-3.5" />
+            <span>
+              {editor.isActive("bulletList")
+                ? zh
+                  ? "无序"
+                  : "Bullet"
+                : editor.isActive("orderedList")
+                ? zh
+                  ? "有序"
+                  : "Ordered"
+                : editor.isActive("taskList")
+                ? zh
+                  ? "任务"
+                  : "Task"
+                : zh
+                ? "列表"
+                : "List"}
+            </span>
+            <ChevronDown className="w-3 h-3" />
+          </button>
+          {openMenu === "list" && (
+            <div className="absolute top-full left-0 mt-1 glass-dialog border rounded-none py-1 z-50 min-w-[130px] panel-in">
+              {[
+                { action: () => editor.chain().focus().toggleBulletList().run(), active: editor.isActive("bulletList"), label: zh ? "无序列表" : "Bullet list", icon: <List className="w-3.5 h-3.5" /> },
+                { action: () => editor.chain().focus().toggleOrderedList().run(), active: editor.isActive("orderedList"), label: zh ? "有序列表" : "Ordered list", icon: <ListOrdered className="w-3.5 h-3.5" /> },
+                { action: () => editor.chain().focus().toggleTaskList().run(), active: editor.isActive("taskList"), label: zh ? "任务列表" : "Task list", icon: <CheckSquare className="w-3.5 h-3.5" /> },
+              ].map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    item.action()
+                    setOpenMenu(null)
+                  }}
+                  className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs transition-colors ${
+                    item.active
+                      ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)] font-medium"
+                      : "text-[var(--dash-text)] hover:bg-[var(--dash-bg)]/80"
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
-          <div className="w-px h-4 bg-[var(--yh-border)] mx-0.5" />
+        <div className="w-px h-4 bg-[var(--dash-border)] mx-1" />
 
-          {/* 文字颜色 */}
-          <div className="relative">
-            <button title="文字颜色" onMouseDown={(e) => e.preventDefault()} onClick={() => { setTextColorOpen(!textColorOpen); setTitleOpen(false); setListOpen(false); setAlignOpen(false); setHighlightColorOpen(false); }}
-              className={ICON_BTN}>
-              <Paintbrush className="w-4 h-4" />
-            </button>
-            {textColorOpen && (
-              <div className="absolute top-full left-0 mt-1 bg-[var(--dash-card)] border border-[var(--yh-border)] rounded-none shadow-[var(--shadow-pop)] z-50 w-[280px]">
-                <ColorPicker
-                  value={editor.getAttributes("textStyle").color}
-                  onChange={(color) => editor.chain().focus().setColor(color).run()}
-                  onReset={() => editor.chain().focus().unsetColor().run()}
-                  label="文字颜色"
-                />
-              </div>
-            )}
-          </div>
+        {/* 文字颜色 */}
+        <div className="relative">
+          <button
+            type="button"
+            title={zh ? "文字颜色" : "Text color"}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => toggleMenu("textColor")}
+            className={ICON_BTN}
+          >
+            <Paintbrush className="w-3.5 h-3.5" />
+          </button>
+          {openMenu === "textColor" && (
+            <div className="absolute top-full left-0 mt-1 glass-dialog border rounded-none z-50 w-[280px] panel-in">
+              <ColorPicker
+                value={editor.getAttributes("textStyle").color}
+                onChange={(color) => editor.chain().focus().setColor(color).run()}
+                onReset={() => editor.chain().focus().unsetColor().run()}
+                label={zh ? "文字颜色" : "Text color"}
+              />
+            </div>
+          )}
+        </div>
 
-          {/* 背景高亮颜色 */}
-          <div className="relative">
-            <button title="背景高亮" onMouseDown={(e) => e.preventDefault()} onClick={() => { setHighlightColorOpen(!highlightColorOpen); setTitleOpen(false); setListOpen(false); setAlignOpen(false); setTextColorOpen(false); }}
-              className={ICON_BTN}>
-              <Highlighter className="w-4 h-4" />
-            </button>
-            {highlightColorOpen && (
-              <div className="absolute top-full left-0 mt-1 bg-[var(--dash-card)] border border-[var(--yh-border)] rounded-none shadow-[var(--shadow-pop)] z-50 w-[280px]">
-                <ColorPicker
-                  value={editor.isActive("highlight") ? editor.getAttributes("highlight").color : undefined}
-                  onChange={(color) => editor.chain().focus().toggleHighlight({ color }).run()}
-                  onReset={() => editor.chain().focus().unsetHighlight().run()}
-                  label="背景高亮"
-                />
-              </div>
-            )}
-          </div>
+        {/* 背景高亮 */}
+        <div className="relative">
+          <button
+            type="button"
+            title={zh ? "背景高亮" : "Highlight"}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => toggleMenu("highlight")}
+            className={ICON_BTN}
+          >
+            <Highlighter className="w-3.5 h-3.5" />
+          </button>
+          {openMenu === "highlight" && (
+            <div className="absolute top-full left-0 mt-1 glass-dialog border rounded-none z-50 w-[280px] panel-in">
+              <ColorPicker
+                value={editor.isActive("highlight") ? editor.getAttributes("highlight").color : undefined}
+                onChange={(color) => editor.chain().focus().toggleHighlight({ color }).run()}
+                onReset={() => editor.chain().focus().unsetHighlight().run()}
+                label={zh ? "背景高亮" : "Highlight"}
+              />
+            </div>
+          )}
+        </div>
 
-          <div className="w-px h-4 bg-[var(--yh-border)] mx-0.5" />
+        <div className="w-px h-4 bg-[var(--dash-border)] mx-1" />
 
-          {/* 对齐方式下拉 */}
-          <div className="relative">
-            <button title="对齐方式" onMouseDown={(e) => e.preventDefault()} onClick={() => { setAlignOpen(!alignOpen); setTitleOpen(false); setListOpen(false); setTextColorOpen(false); setHighlightColorOpen(false); }}
-              className={ICON_BTN}>
-              <AlignLeft className="w-4 h-4" />
-            </button>
-            {alignOpen && (
-              <div className="absolute top-full left-0 mt-1 bg-[var(--dash-card)] border border-[var(--yh-border)] rounded-none shadow-[var(--shadow-pop)] py-1 z-50 min-w-[100px]">
-                {[
-                  { action: () => editor.chain().focus().setTextAlign("left").run(), active: editor.isActive({ textAlign: "left" }), label: "左", icon: <AlignLeft className="w-4 h-4" /> },
-                  { action: () => editor.chain().focus().setTextAlign("center").run(), active: editor.isActive({ textAlign: "center" }), label: "中", icon: <AlignCenter className="w-4 h-4" /> },
-                  { action: () => editor.chain().focus().setTextAlign("right").run(), active: editor.isActive({ textAlign: "right" }), label: "右", icon: <AlignRight className="w-4 h-4" /> },
-                ].map((item) => (
-                  <button key={item.label} onMouseDown={(e) => e.preventDefault()} onClick={() => { item.action(); setAlignOpen(false); }}
-                    className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-[var(--dash-card)] ${item.active ? "bg-[var(--dash-info-soft)] text-[var(--dash-info)]" : "text-[var(--dash-text)]"}`}>
-                    {item.icon}<span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+        {/* 对齐方式 */}
+        <div className="relative">
+          <button
+            type="button"
+            title={zh ? "对齐方式" : "Alignment"}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => toggleMenu("align")}
+            className={ICON_BTN}
+          >
+            <AlignLeft className="w-3.5 h-3.5" />
+          </button>
+          {openMenu === "align" && (
+            <div className="absolute top-full left-0 mt-1 glass-dialog border rounded-none py-1 z-50 min-w-[100px] panel-in">
+              {[
+                { action: () => editor.chain().focus().setTextAlign("left").run(), active: editor.isActive({ textAlign: "left" }), label: zh ? "左对齐" : "Left", icon: <AlignLeft className="w-3.5 h-3.5" /> },
+                { action: () => editor.chain().focus().setTextAlign("center").run(), active: editor.isActive({ textAlign: "center" }), label: zh ? "居中" : "Center", icon: <AlignCenter className="w-3.5 h-3.5" /> },
+                { action: () => editor.chain().focus().setTextAlign("right").run(), active: editor.isActive({ textAlign: "right" }), label: zh ? "右对齐" : "Right", icon: <AlignRight className="w-3.5 h-3.5" /> },
+              ].map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    item.action()
+                    setOpenMenu(null)
+                  }}
+                  className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs transition-colors ${
+                    item.active
+                      ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)] font-medium"
+                      : "text-[var(--dash-text)] hover:bg-[var(--dash-bg)]/80"
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
-          <div className="w-px h-4 bg-[var(--yh-border)] mx-0.5" />
+        <div className="w-px h-4 bg-[var(--dash-border)] mx-1" />
 
-          {/* 表格/引用/代码/分割线/清除/撤销/重做 */}
-          <button title="插入表格" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
-            className={ICON_BTN}><TableIcon className="w-4 h-4" /></button>
-          <button title="引用" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().toggleBlockquote().run()}
-            className={`p-1.5 rounded-none transition-all duration-[var(--duration-fast)] ${editor.isActive("blockquote") ? "bg-[var(--dash-info-soft)] text-[var(--dash-info)]" : "text-[var(--yh-muted)] hover:bg-[var(--yh-border)] hover:text-[var(--dash-text)]"}`}><Quote className="w-4 h-4" /></button>
-          <button title="代码块" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-            className={`p-1.5 rounded-none transition-all duration-[var(--duration-fast)] ${editor.isActive("codeBlock") ? "bg-[var(--dash-info-soft)] text-[var(--dash-info)]" : "text-[var(--yh-muted)] hover:bg-[var(--yh-border)] hover:text-[var(--dash-text)]"}`}><Code2 className="w-4 h-4" /></button>
-          <button title="分割线" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().setHorizontalRule().run()}
-            className={ICON_BTN}><Minus className="w-4 h-4" /></button>
-          <button title="清除格式" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().clearNodes().unsetAllMarks().run()}
-            className={ICON_BTN}><Eraser className="w-4 h-4" /></button>
+        {/* 块级与历史 */}
+        <button
+          type="button"
+          title={zh ? "插入表格" : "Insert table"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+          className={ICON_BTN}
+        >
+          <TableIcon className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          title={zh ? "引用" : "Blockquote"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => editor.chain().focus().toggleBlockquote().run()}
+          className={`p-1.5 rounded-none transition-colors ${
+            editor.isActive("blockquote")
+              ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)]"
+              : "text-[var(--dash-muted)] hover:bg-[var(--dash-bg)]/80 hover:text-[var(--dash-text)]"
+          }`}
+        >
+          <Quote className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          title={zh ? "代码块" : "Code block"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+          className={`p-1.5 rounded-none transition-colors ${
+            editor.isActive("codeBlock")
+              ? "bg-[var(--dash-accent-soft)] text-[var(--dash-accent)]"
+              : "text-[var(--dash-muted)] hover:bg-[var(--dash-bg)]/80 hover:text-[var(--dash-text)]"
+          }`}
+        >
+          <Code2 className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          title={zh ? "分割线" : "Divider"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => editor.chain().focus().setHorizontalRule().run()}
+          className={ICON_BTN}
+        >
+          <Minus className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          title={zh ? "清除格式" : "Clear format"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => editor.chain().focus().clearNodes().unsetAllMarks().run()}
+          className={ICON_BTN}
+        >
+          <Eraser className="w-3.5 h-3.5" />
+        </button>
 
-          <div className="w-px h-4 bg-[var(--yh-border)] mx-0.5" />
+        <div className="w-px h-4 bg-[var(--dash-border)] mx-1" />
 
-          <button title="撤销" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()}
-            className={`${ICON_BTN} disabled:opacity-30 disabled:cursor-not-allowed`}><Undo2 className="w-4 h-4" /></button>
-          <button title="重做" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()}
-            className={`${ICON_BTN} disabled:opacity-30 disabled:cursor-not-allowed`}><Redo2 className="w-4 h-4" /></button>
+        <button
+          type="button"
+          title={zh ? "撤销" : "Undo"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => editor.chain().focus().undo().run()}
+          disabled={!editor.can().undo()}
+          className={`${ICON_BTN} disabled:opacity-30 disabled:cursor-not-allowed`}
+        >
+          <Undo2 className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          title={zh ? "重做" : "Redo"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => editor.chain().focus().redo().run()}
+          disabled={!editor.can().redo()}
+          className={`${ICON_BTN} disabled:opacity-30 disabled:cursor-not-allowed`}
+        >
+          <Redo2 className="w-3.5 h-3.5" />
+        </button>
       </div>
 
-      {/* 编辑器内容 */}
       <EditorContent editor={editor} />
 
-      <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => e.target.files && handleFiles(e.target.files)} />
-      <PromptDialog open={linkOpen} onOpenChange={setLinkOpen} title="插入链接" placeholder="https://example.com" onConfirm={(url) => editor.chain().focus().setLink({ href: url }).run()} />
-      <PromptDialog open={imageUrlOpen} onOpenChange={setImageUrlOpen} title="插入外链图片" placeholder="https://example.com/image.jpg" onConfirm={(url) => editor.chain().focus().setImage({ src: url }).run()} />
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => e.target.files && void handleFiles(e.target.files)}
+      />
+      <PromptDialog
+        open={linkOpen}
+        onOpenChange={setLinkOpen}
+        title={zh ? "插入链接" : "Insert link"}
+        placeholder="https://example.com"
+        onConfirm={(url) => editor.chain().focus().setLink({ href: url }).run()}
+      />
+      <PromptDialog
+        open={imageUrlOpen}
+        onOpenChange={setImageUrlOpen}
+        title={zh ? "插入外链图片" : "Insert image URL"}
+        placeholder="https://example.com/image.jpg"
+        onConfirm={(url) => editor.chain().focus().setImage({ src: url }).run()}
+      />
     </div>
   )
 }

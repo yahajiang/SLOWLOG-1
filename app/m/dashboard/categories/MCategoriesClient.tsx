@@ -1,94 +1,88 @@
-"use client";
+"use client"
 
-import { useEffect, useState } from "react";
+import { useEffect, useState } from "react"
 import { PANEL_CLS } from "@/components/ui/Panel"
 import { AdminTitle } from "@/components/ui/AdminTitle"
-import { ConfirmDialog } from "@/components/ui/Dialog";
-import { useToast } from "@/components/ui/Toast";
-import { ListItemSkeleton } from "@/components/dashboard/Skeleton";
-import { ListError } from "@/components/ui/ListError";
-import { loadList } from "@/lib/admin-fetch";
-import { useLang } from "@/lib/lang-context";
+import { ConfirmDialog } from "@/components/ui/Dialog"
+import { useToast } from "@/components/ui/Toast"
+import { ListItemSkeleton } from "@/components/dashboard/Skeleton"
+import { ListError } from "@/components/ui/ListError"
+import { loadList } from "@/lib/admin-fetch"
+import { useLang } from "@/lib/lang-context"
 
 type CatDraft = {
-  id: string;
-  name: string;
-  nameZh: string;
-  slug: string;
-  description: string;
-  descriptionZh: string;
-};
+  id: string
+  name: string
+  nameZh: string
+  slug: string
+  description: string
+  descriptionZh: string
+}
 
-/**
- * 移动端分类管理：新建 / 编辑 / 删除。
- *
- * 与桌面端 `app/dashboard/categories/page.tsx` 共用同一套 API 与乐观更新口径，
- * 差别只在版式：字段单列堆叠、按钮整宽、触控高度 ≥48px（手机上表格与
- * 五列并排都不可用）。`more` 页保留"只读浏览"，这一页是"能改"。
- */
+const KNOWN_ART = new Set(["Design", "Build", "Lab", "Found", "Log"])
+
+/** 移动端分类管理：板块色标 + 和纸卡片 */
 export default function MobileCategoriesPage() {
-  const [cats, setCats] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadErr, setLoadErr] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  // 新建表单默认收起：手机上五个字段常驻会把列表推到屏幕外，
-  // 而"看现有分类"才是这一页的高频动作。
-  const [showForm, setShowForm] = useState(false);
-  const [name, setName] = useState("");
-  const [nameZh, setNameZh] = useState("");
-  const [slug, setSlug] = useState("");
-  const [desc, setDesc] = useState("");
-  const [descZh, setDescZh] = useState("");
-  const [delId, setDelId] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<CatDraft | null>(null);
-  const [saving, setSaving] = useState(false);
-  const { toast } = useToast();
-  const { t, lang } = useLang();
-  const zh = lang === "zh";
+  const [cats, setCats] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadErr, setLoadErr] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [showForm, setShowForm] = useState(false)
+  const [name, setName] = useState("")
+  const [nameZh, setNameZh] = useState("")
+  const [slug, setSlug] = useState("")
+  const [desc, setDesc] = useState("")
+  const [descZh, setDescZh] = useState("")
+  const [delId, setDelId] = useState<string | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [draft, setDraft] = useState<CatDraft | null>(null)
+  const [saving, setSaving] = useState(false)
+  const { toast } = useToast()
+  const { t, lang } = useLang()
+  const zh = lang === "zh"
 
   const load = async () => {
-    const r = await loadList("/api/categories");
-    setCats(r.data);
-    setLoadErr(r.error);
-    setLoading(false);
-  };
+    const r = await loadList("/api/categories")
+    setCats(r.data)
+    setLoadErr(r.error)
+    setLoading(false)
+  }
   useEffect(() => {
-    void load();
-  }, []);
+    void load()
+  }, [])
 
   async function create() {
     if (!name || !slug) {
-      toast(t.catNeedName, "error");
-      return;
+      toast(t.catNeedName, "error")
+      return
     }
-    setCreating(true);
+    setCreating(true)
     const r = await fetch("/api/categories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, nameZh, slug, description: desc, descriptionZh: descZh }),
       cache: "no-store",
-    });
-    setCreating(false);
+    })
+    setCreating(false)
     if (!r.ok) {
-      const j = await r.json().catch(() => ({}));
-      toast(j.error || (t.catCreateFail), "error");
-      return;
+      const j = await r.json().catch(() => ({}))
+      toast(j.error || t.catCreateFail, "error")
+      return
     }
-    const created = await r.json().catch(() => null);
-    toast(t.catCreated, "success");
-    setName("");
-    setNameZh("");
-    setSlug("");
-    setDesc("");
-    setDescZh("");
-    setShowForm(false);
-    if (created?.id) setCats((prev) => [...prev, { ...created, _count: created._count ?? { posts: 0 } }]);
-    else void load();
+    const created = await r.json().catch(() => null)
+    toast(t.catCreated, "success")
+    setName("")
+    setNameZh("")
+    setSlug("")
+    setDesc("")
+    setDescZh("")
+    setShowForm(false)
+    if (created?.id) setCats((prev) => [...prev, { ...created, _count: created._count ?? { posts: 0 } }])
+    else void load()
   }
 
   const startEdit = (c: any) => {
-    setEditingId(c.id);
+    setEditingId(c.id)
     setDraft({
       id: c.id,
       name: c.name || "",
@@ -96,23 +90,22 @@ export default function MobileCategoriesPage() {
       slug: c.slug || "",
       description: c.description || "",
       descriptionZh: c.descriptionZh || "",
-    });
-  };
+    })
+  }
   const cancelEdit = () => {
-    setEditingId(null);
-    setDraft(null);
-  };
+    setEditingId(null)
+    setDraft(null)
+  }
 
   async function saveEdit() {
-    if (!draft) return;
+    if (!draft) return
     if (!draft.name || !draft.slug) {
-      toast(t.catNeedName, "error");
-      return;
+      toast(t.catNeedName, "error")
+      return
     }
-    setSaving(true);
-    const prev = cats;
-    // 乐观改写，失败回滚（与桌面端同一口径）
-    setCats((list) => list.map((x) => (x.id === draft.id ? { ...x, ...draft } : x)));
+    setSaving(true)
+    const prev = cats
+    setCats((list) => list.map((x) => (x.id === draft.id ? { ...x, ...draft } : x)))
     const r = await fetch(`/api/categories/${draft.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -124,45 +117,42 @@ export default function MobileCategoriesPage() {
         descriptionZh: draft.descriptionZh,
       }),
       cache: "no-store",
-    });
-    setSaving(false);
+    })
+    setSaving(false)
     if (!r.ok) {
-      const j = await r.json().catch(() => ({}));
-      toast(j.error || (t.catSaveFail), "error");
-      setCats(prev);
-      return;
+      const j = await r.json().catch(() => ({}))
+      toast(j.error || t.catSaveFail, "error")
+      setCats(prev)
+      return
     }
-    toast(t.dashSaved, "success");
-    cancelEdit();
+    toast(t.dashSaved, "success")
+    cancelEdit()
   }
 
   async function confirmDel() {
-    if (!delId) return;
-    const removed = cats.find((c) => c.id === delId);
-    setCats((prev) => prev.filter((c) => c.id !== delId));
-    setDelId(null);
-    const r = await fetch(`/api/categories/${delId}`, { method: "DELETE", cache: "no-store" });
+    if (!delId) return
+    const removed = cats.find((c) => c.id === delId)
+    setCats((prev) => prev.filter((c) => c.id !== delId))
+    setDelId(null)
+    const r = await fetch(`/api/categories/${delId}`, { method: "DELETE", cache: "no-store" })
     if (!r.ok) {
-      const j = await r.json().catch(() => ({}));
-      toast(j.error || (t.catDeleteFail), "error");
-      if (removed) setCats((prev) => [...prev, removed]);
-    } else toast(t.dashDeleted, "success");
+      const j = await r.json().catch(() => ({}))
+      toast(j.error || t.catDeleteFail, "error")
+      if (removed) setCats((prev) => [...prev, removed])
+    } else toast(t.dashDeleted, "success")
   }
 
   const field =
-    "block w-full mt-1 px-3 py-2.5 text-base border border-[var(--dash-border)] rounded-none bg-[var(--dash-bg)] focus:bg-[var(--dash-card)] focus:border-[var(--dash-accent)] focus:outline-none";
-  const label = "text-xs text-[var(--dash-muted)]";
-  // 手机上正文 16px 起：低于此 iOS 聚焦时会放大视口
+    "block w-full mt-1 px-3 py-2.5 text-base border border-[var(--dash-border)] rounded-none bg-[var(--dash-bg)]/70 focus:bg-[var(--dash-card)] focus:border-[var(--dash-accent)] focus:outline-none"
+  const label = "mono text-[10px] tracking-[0.14em] uppercase text-[var(--dash-muted)]"
   const small =
-    "block w-full mt-0.5 px-3 py-2 text-base border border-[var(--dash-border)] rounded-none bg-[var(--dash-bg)] focus:border-[var(--dash-accent)] focus:outline-none";
+    "block w-full mt-1 px-3 py-2 text-base border border-[var(--dash-border)] rounded-none bg-[var(--dash-bg)]/70 focus:border-[var(--dash-accent)] focus:outline-none"
 
   return (
     <div className="space-y-4 section-in">
-      <AdminTitle>
-        {t.dashCatManage}
-      </AdminTitle>
+      <AdminTitle kicker={zh ? "栏目 · TAXONOMY" : "STUDIO · CATEGORIES"}>{t.dashCatManage}</AdminTitle>
 
-      <div className="bg-[var(--dash-card)] border border-[var(--dash-border)] rounded-none p-4 space-y-3">
+      <div className={`${PANEL_CLS} p-4 space-y-3`}>
         {showForm ? (
           <>
             <div>
@@ -176,9 +166,7 @@ export default function MobileCategoriesPage() {
             <div>
               <label className={label}>Slug</label>
               <input value={slug} onChange={(e) => setSlug(e.target.value)} className={`${field} font-mono`} placeholder="design" />
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--dash-muted)]">
-                {t.catSlugHint}
-              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-[var(--dash-muted)]">{t.catSlugHint}</p>
             </div>
             <div>
               <label className={label}>{t.catDescEn}</label>
@@ -188,17 +176,19 @@ export default function MobileCategoriesPage() {
               <label className={label}>{t.catDescZhOpt}</label>
               <input value={descZh} onChange={(e) => setDescZh(e.target.value)} className={field} placeholder={t.catOptional} />
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 pt-1">
               <button
-                onClick={create}
+                type="button"
+                onClick={() => void create()}
                 disabled={creating || !name.trim() || !slug.trim()}
-                className="flex-1 py-3 bg-[var(--dash-text)] text-[var(--dash-bg)] text-sm rounded-none disabled:opacity-50 font-medium min-h-[48px] active:opacity-60"
+                className="flex-1 py-3 bg-[var(--dash-text)] text-[var(--dash-bg)] text-sm font-medium disabled:opacity-40 min-h-[48px] active:opacity-70"
               >
-                {creating ? (t.catCreating) : t.catCreate}
+                {creating ? t.catCreating : t.catCreate}
               </button>
               <button
+                type="button"
                 onClick={() => setShowForm(false)}
-                className="px-5 py-3 border border-[var(--dash-border)] text-sm rounded-none bg-[var(--dash-card)] min-h-[48px] active:opacity-60"
+                className="px-5 py-3 border border-[var(--dash-border)] text-sm bg-transparent min-h-[48px] active:opacity-60"
               >
                 {t.editorCancel}
               </button>
@@ -206,8 +196,9 @@ export default function MobileCategoriesPage() {
           </>
         ) : (
           <button
+            type="button"
             onClick={() => setShowForm(true)}
-            className="w-full py-3 bg-[var(--dash-text)] text-[var(--dash-bg)] text-sm rounded-none font-medium min-h-[48px] active:opacity-60"
+            className="w-full py-3 bg-[var(--dash-text)] text-[var(--dash-bg)] text-sm font-medium min-h-[48px] active:opacity-70"
           >
             {t.catNew}
           </button>
@@ -215,19 +206,20 @@ export default function MobileCategoriesPage() {
       </div>
 
       {loading ? (
-        <div className={`${PANEL_CLS} divide-y divide-[var(--dash-border)]`}>
+        <div className={`${PANEL_CLS} divide-y divide-[var(--dash-border)]/60`}>
           {Array.from({ length: 4 }).map((_, i) => (
             <ListItemSkeleton key={i} />
           ))}
         </div>
       ) : (
-        <div className={`${PANEL_CLS} divide-y divide-[var(--dash-border)]`}>
+        <div className={`${PANEL_CLS} divide-y divide-[var(--dash-border)]/60`}>
           {cats.map((c) => {
-            const shown = zh ? c.descriptionZh || c.description : c.description || c.descriptionZh;
+            const shown = zh ? c.descriptionZh || c.description : c.description || c.descriptionZh
+            const artCls = KNOWN_ART.has(c.name) ? `art-${c.name}` : "art-Generic"
             return (
               <div key={c.id} className="p-4">
                 {editingId === c.id && draft ? (
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     <div>
                       <label className={label}>{t.catName}</label>
                       <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={small} />
@@ -250,40 +242,49 @@ export default function MobileCategoriesPage() {
                     </div>
                     <div className="flex gap-2">
                       <button
-                        onClick={saveEdit}
+                        type="button"
+                        onClick={() => void saveEdit()}
                         disabled={saving}
-                        className="flex-1 py-2.5 bg-[var(--dash-text)] text-[var(--dash-bg)] text-sm rounded-none disabled:opacity-50 min-h-[48px] active:opacity-60"
+                        className="flex-1 py-2.5 bg-[var(--dash-text)] text-[var(--dash-bg)] text-sm disabled:opacity-40 min-h-[48px] active:opacity-70"
                       >
-                        {saving ? (t.catSaving) : t.catSave}
+                        {saving ? t.catSaving : t.catSave}
                       </button>
                       <button
+                        type="button"
                         onClick={cancelEdit}
-                        className="px-5 py-2.5 border border-[var(--dash-border)] text-sm rounded-none bg-[var(--dash-card)] min-h-[48px] active:opacity-60"
+                        className="px-5 py-2.5 border border-[var(--dash-border)] text-sm bg-transparent min-h-[48px] active:opacity-60"
                       >
                         {t.editorCancel}
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`${artCls} mt-1 w-3 h-3 shrink-0 border border-[var(--dash-border)]`}
+                      style={{ backgroundColor: "var(--aa)" }}
+                      aria-hidden
+                    />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-[var(--dash-text)]">
+                      <p className="text-[14px] font-medium text-[var(--dash-text)]">
                         {c.name} {c.nameZh && <span className="text-[var(--dash-muted)]">/ {c.nameZh}</span>}
                       </p>
                       <p className="text-xs text-[var(--dash-muted)] mt-1 break-words">
-                        <span className="font-mono">{c.slug}</span> · {c._count?.posts ?? 0} {t.catPostsUnit}
+                        <span className="font-mono">/{c.slug}</span> · {c._count?.posts ?? 0} {t.catPostsUnit}
                         {shown ? ` · ${shown}` : ""}
                       </p>
                       <div className="flex gap-2 mt-3">
                         <button
+                          type="button"
                           onClick={() => startEdit(c)}
-                          className="text-xs px-3 py-2 border border-[var(--dash-border)] rounded-none bg-[var(--dash-card)] min-h-[48px] active:opacity-60"
+                          className="text-xs px-4 border border-[var(--dash-border)] bg-transparent min-h-[48px] active:bg-[var(--dash-bg)]/80"
                         >
                           {t.dashEdit}
                         </button>
                         <button
+                          type="button"
                           onClick={() => setDelId(c.id)}
-                          className="text-xs px-3 py-2 border border-[var(--dash-border)] rounded-none bg-[var(--dash-card)] hover:text-[var(--dash-danger)] min-h-[48px] active:opacity-60"
+                          className="text-xs px-4 border border-[var(--dash-border)] bg-transparent text-[var(--dash-danger)] min-h-[48px] active:bg-[var(--dash-danger-soft)]"
                         >
                           {t.dashDelete}
                         </button>
@@ -292,10 +293,12 @@ export default function MobileCategoriesPage() {
                   </div>
                 )}
               </div>
-            );
+            )
           })}
           {cats.length === 0 &&
-            (loadErr ? <ListError onRetry={() => void load()} /> : (
+            (loadErr ? (
+              <ListError onRetry={() => void load()} />
+            ) : (
               <p className="p-12 text-center text-sm text-[var(--dash-muted)]">{t.catEmpty}</p>
             ))}
         </div>
@@ -311,5 +314,5 @@ export default function MobileCategoriesPage() {
         onConfirm={confirmDel}
       />
     </div>
-  );
+  )
 }

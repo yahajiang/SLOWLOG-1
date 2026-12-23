@@ -3,7 +3,7 @@ import { PANEL_CLS } from "@/components/ui/Panel"
 export function Skeleton({ className = "" }: { className?: string }) {
   return (
     <div
-      className={`bg-[var(--dash-border)]/50 rounded-none overflow-hidden relative after:absolute after:inset-0 after:content-[''] after:animate-[shimmer_1.5s_var(--ease-out)_infinite] after:bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.55)_50%,transparent_100%)] after:bg-[length:200%_100%] ${className}`}
+      className={`bg-[var(--dash-border)]/45 rounded-none overflow-hidden relative after:absolute after:inset-0 after:content-[''] after:animate-[shimmer_1.5s_var(--ease-out)_infinite] after:bg-[linear-gradient(90deg,transparent_0%,var(--shimmer-sheen)_50%,transparent_100%)] after:bg-[length:200%_100%] ${className}`}
     />
   )
 }

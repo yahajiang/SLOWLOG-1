@@ -1,8 +1,8 @@
-// 后台卡片外壳的唯一实现：纸面 + 边框 + 直角 + 裁切内部。
+// 后台卡片外壳的唯一实现：轻微高模糊和纸玻璃面 + 细边框 + 直角 + 裁切内部。
 // 用常量而非包组件——包一层要重排各处 JSX 树；Tailwind v4 按字面量扫描，常量出现一次即生成 utility。
-export const PANEL_CLS = "bg-[var(--dash-card)] border border-[var(--dash-border)] rounded-none overflow-hidden"
+export const PANEL_CLS = "glass-card border rounded-none overflow-hidden"
 
-// 品牌圆标（S 字墨圈）：Header、标签页与 SiteBrand 共用的图形。
+// 品牌圆标（S 字墨圈）：Header、侧边栏、标签页与 SiteBrand 共用的图形。
 export function BrandMark({ className = "" }: { className?: string }) {
   return (
     <span

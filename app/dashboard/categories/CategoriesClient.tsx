@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useState } from "react"
+import { Pencil, Plus, Trash2, X } from "lucide-react"
 import { PANEL_CLS } from "@/components/ui/Panel"
 import { AdminTitle } from "@/components/ui/AdminTitle"
 import { ConfirmDialog } from "@/components/ui/Dialog"
@@ -10,119 +11,359 @@ import { ListError } from "@/components/ui/ListError"
 import { loadList } from "@/lib/admin-fetch"
 import { inputCls } from "@/components/ui/Input"
 
-type CatDraft = { id: string; name: string; nameZh: string; slug: string; description: string; descriptionZh: string }
+type CatDraft = {
+  id: string
+  name: string
+  nameZh: string
+  slug: string
+  description: string
+  descriptionZh: string
+}
 
-export default function CategoriesPage(){
-  const [cats,setCats]=useState<any[]>([])
-  const [loadErr,setLoadErr]=useState<string|null>(null)
-  const [name,setName]=useState("")
-  const [nameZh,setNameZh]=useState("")
-  const [slug,setSlug]=useState("")
-  const [desc,setDesc]=useState("")
-  const [descZh,setDescZh]=useState("")
+const KNOWN_ART = new Set(["Design", "Build", "Lab", "Found", "Log"])
+
+export default function CategoriesPage() {
+  const [cats, setCats] = useState<any[]>([])
+  const [loadErr, setLoadErr] = useState<string | null>(null)
+  const [showCreate, setShowCreate] = useState(false)
+  const [name, setName] = useState("")
+  const [nameZh, setNameZh] = useState("")
+  const [slug, setSlug] = useState("")
+  const [desc, setDesc] = useState("")
+  const [descZh, setDescZh] = useState("")
   const [loading, setLoading] = useState(true)
-  const [delId,setDelId]=useState<string|null>(null)
-  const [editingId,setEditingId]=useState<string|null>(null)
-  const [draft,setDraft]=useState<CatDraft|null>(null)
-  const [saving,setSaving]=useState(false)
+  const [delId, setDelId] = useState<string | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [draft, setDraft] = useState<CatDraft | null>(null)
+  const [saving, setSaving] = useState(false)
   const { toast } = useToast()
   const { t, lang } = useLang()
-  const load=async()=>{ const r=await loadList("/api/categories"); setCats(r.data); setLoadErr(r.error); setLoading(false) }
-  useEffect(()=>{load()},[])
-  const create=async()=>{
-    if(!name||!slug) { toast(lang === "zh" ? "名称和Slug必填" : "Name and Slug are required","error"); return }
-    const r=await fetch("/api/categories",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,nameZh,slug,description:desc,descriptionZh:descZh}),cache:"no-store"})
-    if(!r.ok){ const j=await r.json().catch(()=>({})); toast(j.error||"创建失败","error"); return }
-    const created = await r.json().catch(() => null)
-    toast(lang === "zh" ? "创建成功" : "Created", "success")
-    setName("");setNameZh("");setSlug("");setDesc("");setDescZh("")
-    if (created?.id) {
-      setCats(prev => [...prev, { ...created, _count: created._count ?? { posts: 0 } }])
-    } else load()
+  const zh = lang === "zh"
+
+  const load = async () => {
+    const r = await loadList("/api/categories")
+    setCats(r.data)
+    setLoadErr(r.error)
+    setLoading(false)
   }
-  const startEdit=(c:any)=>{ setEditingId(c.id); setDraft({ id:c.id, name:c.name||"", nameZh:c.nameZh||"", slug:c.slug||"", description:c.description||"", descriptionZh:c.descriptionZh||"" }) }
-  const cancelEdit=()=>{ setEditingId(null); setDraft(null) }
-  const saveEdit=async()=>{
-    if(!draft) return
-    if(!draft.name||!draft.slug){ toast(lang === "zh" ? "名称和Slug必填" : "Name and Slug are required","error"); return }
+  useEffect(() => {
+    void load()
+  }, [])
+
+  const handleNameChange = (v: string) => {
+    setName(v)
+    if (!slug) {
+      const auto = v
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+      if (auto) setSlug(auto)
+    }
+  }
+
+  const create = async () => {
+    if (!name.trim() || !slug.trim()) {
+      toast(zh ? "英文名称与 Slug 为必填项" : "Name and Slug are required", "error")
+      return
+    }
+    const r = await fetch("/api/categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: name.trim(),
+        nameZh: nameZh.trim(),
+        slug: slug.trim(),
+        description: desc.trim(),
+        descriptionZh: descZh.trim(),
+      }),
+      cache: "no-store",
+    })
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}))
+      toast(j.error || (zh ? "创建失败" : "Create failed"), "error")
+      return
+    }
+    const created = await r.json().catch(() => null)
+    toast(zh ? "分类已创建" : "Category created", "success")
+    setName("")
+    setNameZh("")
+    setSlug("")
+    setDesc("")
+    setDescZh("")
+    setShowCreate(false)
+    if (created?.id) {
+      setCats((prev) => [...prev, { ...created, _count: created._count ?? { posts: 0 } }])
+    } else void load()
+  }
+
+  const startEdit = (c: any) => {
+    setEditingId(c.id)
+    setDraft({
+      id: c.id,
+      name: c.name || "",
+      nameZh: c.nameZh || "",
+      slug: c.slug || "",
+      description: c.description || "",
+      descriptionZh: c.descriptionZh || "",
+    })
+  }
+  const cancelEdit = () => {
+    setEditingId(null)
+    setDraft(null)
+  }
+
+  const saveEdit = async () => {
+    if (!draft) return
+    if (!draft.name.trim() || !draft.slug.trim()) {
+      toast(zh ? "名称和 Slug 必填" : "Name and Slug are required", "error")
+      return
+    }
     setSaving(true)
     const prev = cats
-    setCats(list => list.map(x => x.id===draft.id ? { ...x, name:draft.name, nameZh:draft.nameZh, slug:draft.slug, description:draft.description, descriptionZh:draft.descriptionZh } : x))
-    const r=await fetch(`/api/categories/${draft.id}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:draft.name,nameZh:draft.nameZh,slug:draft.slug,description:draft.description,descriptionZh:draft.descriptionZh}),cache:"no-store"})
+    setCats((list) => list.map((x) => (x.id === draft.id ? { ...x, ...draft } : x)))
+    const r = await fetch(`/api/categories/${draft.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: draft.name,
+        nameZh: draft.nameZh,
+        slug: draft.slug,
+        description: draft.description,
+        descriptionZh: draft.descriptionZh,
+      }),
+      cache: "no-store",
+    })
     setSaving(false)
-    if(!r.ok){
-      const j=await r.json().catch(()=>({}))
-      toast(j.error||(lang === "zh" ? "保存失败" : "Save failed"),"error")
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}))
+      toast(j.error || (zh ? "保存失败" : "Save failed"), "error")
       setCats(prev)
       return
     }
-    toast(lang === "zh" ? "已保存" : "Saved","success")
+    toast(zh ? "已保存" : "Saved", "success")
     cancelEdit()
   }
-  const del=async(id:string)=> setDelId(id)
-  const confirmDel=async()=>{
-    if(!delId) return
-    const removed = cats.find(c=>c.id===delId)
-    setCats(prev=>prev.filter(c=>c.id!==delId))
+
+  const confirmDel = async () => {
+    if (!delId) return
+    const removed = cats.find((c) => c.id === delId)
+    setCats((prev) => prev.filter((c) => c.id !== delId))
     setDelId(null)
-    const r=await fetch(`/api/categories/${delId}`,{method:"DELETE",cache:"no-store"})
-    if(!r.ok){
-      const j=await r.json().catch(()=>({}))
-      toast(j.error||(lang === "zh" ? "删除失败" : "Delete failed"),"error")
-      if (removed) setCats(prev=>[...prev, removed])
-    } else toast(lang === "zh" ? "已删除" : "Deleted","success")
+    const r = await fetch(`/api/categories/${delId}`, { method: "DELETE", cache: "no-store" })
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}))
+      toast(j.error || (zh ? "删除失败" : "Delete failed"), "error")
+      if (removed) setCats((prev) => [...prev, removed])
+    } else toast(zh ? "已删除" : "Deleted", "success")
   }
+
   if (loading) return <CategoriesPageSkeleton />
+
   return (
-    <div className="space-y-6 section-in">
-      <AdminTitle>{lang === "zh" ? "分类" : "Categories"}</AdminTitle>
-      {loadErr && <ListError onRetry={load} />}
-      <div className="bg-[var(--dash-card)] border border-[var(--dash-border)] rounded-none p-6 flex flex-wrap gap-3 items-end shadow-[var(--shadow-card)]">
-        <div><label className="text-xs text-[var(--dash-muted)]">{lang === "zh" ? "名称" : "Name"}</label><input value={name} onChange={e=>setName(e.target.value)} className={inputCls("md", "admin", "block mt-1")} placeholder={lang === "zh" ? "Design" : "Design"} /></div>
-        <div><label className="text-xs text-[var(--dash-muted)]">{lang === "zh" ? "中文" : "Chinese"}</label><input value={nameZh} onChange={e=>setNameZh(e.target.value)} className={inputCls("md", "admin", "block mt-1")} placeholder={lang === "zh" ? "设计" : "设计"} /></div>
-        <div><label className="text-xs text-[var(--dash-muted)]">Slug</label><input value={slug} onChange={e=>setSlug(e.target.value)} className={inputCls("md", "admin", "block mt-1")} placeholder="design" /></div>
-        <div><label className="text-xs text-[var(--dash-muted)]">{lang === "zh" ? "描述" : "Description"}</label><input value={desc} onChange={e=>setDesc(e.target.value)} className={inputCls("md", "admin", "block mt-1")} placeholder={lang === "zh" ? "英文描述，可选" : "Optional"} /></div>
-        <div><label className="text-xs text-[var(--dash-muted)]">{lang === "zh" ? "中文描述" : "Chinese desc"}</label><input value={descZh} onChange={e=>setDescZh(e.target.value)} className={inputCls("md", "admin", "block mt-1")} placeholder={lang === "zh" ? "可选" : "Optional"} /></div>
-        <button onClick={create} className="px-6 py-2 min-h-[36px] inline-flex items-center bg-[var(--dash-text)] text-[var(--dash-bg)] text-sm rounded-none hover:opacity-90 active:opacity-80 transition-opacity font-medium disabled:opacity-50 disabled:cursor-not-allowed">{lang === "zh" ? "新建" : "New"}</button>
+    <div className="max-w-4xl mx-auto space-y-6 section-in">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-[var(--dash-border)]/80">
+        <AdminTitle
+          kicker={zh ? "栏目编排 · TAXONOMY" : "STUDIO · TAXONOMY"}
+          subtitle={
+            zh
+              ? `共 ${cats.length} 个板块 · 英文名称将同步决定前台封面版画色系`
+              : `${cats.length} categories · English name maps to the editorial cover palette`
+          }
+        >
+          {zh ? "分类" : "Categories"}
+        </AdminTitle>
+        <button
+          type="button"
+          onClick={() => setShowCreate((v) => !v)}
+          className="min-h-[40px] px-4 inline-flex items-center gap-2 bg-[var(--dash-text)] text-[var(--dash-bg)] text-[13px] font-medium hover:bg-[var(--dash-accent)] transition-colors"
+        >
+          {showCreate ? <X className="w-3.5 h-3.5 stroke-[1.8]" /> : <Plus className="w-3.5 h-3.5 stroke-[1.8]" />}
+          <span>{showCreate ? t.cancel : zh ? "新建分类" : "New category"}</span>
+        </button>
       </div>
-      <div className={`${PANEL_CLS} divide-y divide-[var(--dash-border)] shadow-[var(--shadow-card)] stagger`}>
-        {cats.map(c=>{
-          // 列表副行按界面语言显示描述（与前台 catDescription 同规则：当前语言缺失时回退另一侧）
-          const shown = lang === "zh" ? (c.descriptionZh || c.description) : (c.description || c.descriptionZh)
-          return (
-          <div key={c.id} className="p-4 hover:bg-[var(--dash-bg)] active:bg-[var(--dash-bg)] transition-colors">
-            {editingId===c.id && draft ? (
-              <div className="space-y-2.5">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <div><label className="text-[11px] text-[var(--dash-muted)]">{lang === "zh" ? "名称" : "Name"}</label><input value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})} className={inputCls("sm", "admin", "block mt-0.5")} /></div>
-                  <div><label className="text-[11px] text-[var(--dash-muted)]">{lang === "zh" ? "中文" : "Chinese"}</label><input value={draft.nameZh} onChange={e=>setDraft({...draft,nameZh:e.target.value})} className={inputCls("sm", "admin", "block mt-0.5")} /></div>
-                  <div><label className="text-[11px] text-[var(--dash-muted)]">Slug</label><input value={draft.slug} onChange={e=>setDraft({...draft,slug:e.target.value})} className="block w-full mt-0.5 px-2.5 py-1.5 text-sm font-mono border border-[var(--dash-border)] rounded-none bg-[var(--dash-bg)] focus:border-[var(--dash-accent)] focus:outline-none" /></div>
-                  <div><label className="text-[11px] text-[var(--dash-muted)]">{lang === "zh" ? "描述" : "Description"}</label><input value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})} className={inputCls("sm", "admin", "block mt-0.5")} placeholder={lang === "zh" ? "英文描述" : "English"} /></div>
-                  <div><label className="text-[11px] text-[var(--dash-muted)]">{lang === "zh" ? "中文描述" : "Chinese desc"}</label><input value={draft.descriptionZh} onChange={e=>setDraft({...draft,descriptionZh:e.target.value})} className={inputCls("sm", "admin", "block mt-0.5")} /></div>
-                </div>
-                <div className="flex gap-2">
-                  <button onClick={saveEdit} disabled={saving} className="px-4 min-h-[36px] inline-flex items-center text-xs rounded-none bg-[var(--dash-text)] text-[var(--dash-bg)] hover:opacity-90 active:opacity-80 disabled:opacity-50 transition-opacity">{saving ? t.saving : t.save}</button>
-                  <button onClick={cancelEdit} className="px-4 min-h-[36px] inline-flex items-center text-xs rounded-none border border-[var(--dash-border)] bg-[var(--dash-card)] text-[var(--dash-text)] hover:bg-[var(--dash-bg)] active:opacity-70 transition-colors">{t.cancel}</button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-[var(--dash-text)]">{c.name} {c.nameZh && <span className="text-[var(--dash-muted)]">/ {c.nameZh}</span>}</p>
-                  <p className="text-xs text-[var(--dash-muted)] truncate">{c.slug} · {c._count?.posts ?? 0} {lang === "zh" ? "篇" : " posts"}{shown ? ` · ${shown}` : ""}</p>
-                </div>
-                <div className="flex gap-2 shrink-0">
-                  <button onClick={()=>startEdit(c)} className="text-xs px-3 py-1.5 border border-[var(--dash-border)] rounded-none bg-[var(--dash-card)] hover:bg-[var(--dash-bg)] min-h-[36px] min-w-[36px] inline-flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--dash-accent)]">{lang === "zh" ? "编辑" : "Edit"}</button>
-                  <button onClick={()=>del(c.id)} className="text-xs px-3 py-1.5 border border-[var(--dash-border)] rounded-none bg-[var(--dash-card)] hover:bg-[var(--dash-danger-soft)] hover:text-[var(--dash-danger)] hover:border-[var(--dash-danger-border)] min-h-[36px] min-w-[36px] inline-flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--dash-danger)]">{lang === "zh" ? "删除" : "Delete"}</button>
-                </div>
-              </div>
-            )}
+
+      {loadErr && <ListError onRetry={load} />}
+
+      {showCreate && (
+        <div className={`${PANEL_CLS} p-5 space-y-4 animate-[ffIn_0.2s_var(--ease-out)]`}>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="mono text-[10px] tracking-[0.14em] uppercase text-[var(--dash-muted)]">
+                {zh ? "英文名称 *" : "Name *"}
+              </label>
+              <input value={name} onChange={(e) => handleNameChange(e.target.value)} className={inputCls("md", "admin", "block mt-1.5")} placeholder="Design" />
+            </div>
+            <div>
+              <label className="mono text-[10px] tracking-[0.14em] uppercase text-[var(--dash-muted)]">
+                {zh ? "中文名称" : "Chinese Name"}
+              </label>
+              <input value={nameZh} onChange={(e) => setNameZh(e.target.value)} className={inputCls("md", "admin", "block mt-1.5")} placeholder="设计" />
+            </div>
+            <div>
+              <label className="mono text-[10px] tracking-[0.14em] uppercase text-[var(--dash-muted)]">
+                Slug *
+              </label>
+              <input value={slug} onChange={(e) => setSlug(e.target.value)} className={inputCls("md", "admin", "block mt-1.5 font-mono")} placeholder="design" />
+            </div>
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="mono text-[10px] tracking-[0.14em] uppercase text-[var(--dash-muted)]">
+                {zh ? "英文描述" : "Description"}
+              </label>
+              <input value={desc} onChange={(e) => setDesc(e.target.value)} className={inputCls("md", "admin", "block mt-1.5")} placeholder={zh ? "可选" : "Optional"} />
+            </div>
+            <div>
+              <label className="mono text-[10px] tracking-[0.14em] uppercase text-[var(--dash-muted)]">
+                {zh ? "中文描述" : "Chinese desc"}
+              </label>
+              <input value={descZh} onChange={(e) => setDescZh(e.target.value)} className={inputCls("md", "admin", "block mt-1.5")} placeholder={zh ? "可选" : "Optional"} />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowCreate(false)}
+              className="min-h-[38px] px-4 text-xs border border-[var(--dash-border)] text-[var(--dash-text)] hover:bg-[var(--dash-bg)]/80 transition-colors"
+            >
+              {t.cancel}
+            </button>
+            <button
+              type="button"
+              onClick={() => void create()}
+              disabled={!name.trim() || !slug.trim()}
+              className="min-h-[38px] px-5 bg-[var(--dash-text)] text-[var(--dash-bg)] text-xs font-medium hover:bg-[var(--dash-accent)] disabled:opacity-40 transition-colors"
+            >
+              {zh ? "确认创建" : "Create"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className={`${PANEL_CLS} divide-y divide-[var(--dash-border)]/60`}>
+        {cats.map((c) => {
+          const shown = zh ? c.descriptionZh || c.description : c.description || c.descriptionZh
+          const artCls = KNOWN_ART.has(c.name) ? `art-${c.name}` : "art-Generic"
+          return (
+            <div key={c.id} className="px-5 py-4 hover:bg-[var(--dash-bg)]/55 transition-colors">
+              {editingId === c.id && draft ? (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[11px] text-[var(--dash-muted)]">{zh ? "名称" : "Name"}</label>
+                      <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={inputCls("sm", "admin", "block mt-1")} />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-[var(--dash-muted)]">{zh ? "中文" : "Chinese"}</label>
+                      <input value={draft.nameZh} onChange={(e) => setDraft({ ...draft, nameZh: e.target.value })} className={inputCls("sm", "admin", "block mt-1")} />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-[var(--dash-muted)]">Slug</label>
+                      <input value={draft.slug} onChange={(e) => setDraft({ ...draft, slug: e.target.value })} className={inputCls("sm", "admin", "block mt-1 font-mono")} />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] text-[var(--dash-muted)]">{zh ? "描述" : "Description"}</label>
+                      <input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className={inputCls("sm", "admin", "block mt-1")} />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-[var(--dash-muted)]">{zh ? "中文描述" : "Chinese desc"}</label>
+                      <input value={draft.descriptionZh} onChange={(e) => setDraft({ ...draft, descriptionZh: e.target.value })} className={inputCls("sm", "admin", "block mt-1")} />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={cancelEdit}
+                      className="px-4 min-h-[36px] inline-flex items-center text-xs border border-[var(--dash-border)] text-[var(--dash-text)] hover:bg-[var(--dash-bg)]/80 transition-colors"
+                    >
+                      {t.cancel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void saveEdit()}
+                      disabled={saving}
+                      className="px-4 min-h-[36px] inline-flex items-center text-xs bg-[var(--dash-text)] text-[var(--dash-bg)] hover:bg-[var(--dash-accent)] disabled:opacity-40 transition-colors font-medium"
+                    >
+                      {saving ? t.saving : t.save}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <span
+                      className={`${artCls} mt-1.5 w-3 h-3 shrink-0 border border-[var(--dash-border)]`}
+                      style={{ backgroundColor: "var(--aa)" }}
+                      aria-hidden
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-medium text-[var(--dash-text)]">
+                        {c.nameZh ? (
+                          <>
+                            <span>{c.nameZh}</span>
+                            <span className="mono text-[11px] text-[var(--dash-muted)] ml-2 uppercase tracking-[0.12em]">
+                              {c.name}
+                            </span>
+                          </>
+                        ) : (
+                          c.name
+                        )}
+                      </p>
+                      <p className="text-xs text-[var(--dash-muted)] mt-1 truncate">
+                        <span className="mono">/{c.slug}</span> ·{" "}
+                        <span className="tabular-nums">
+                          {c._count?.posts ?? 0} {zh ? "篇" : "posts"}
+                        </span>
+                        {shown ? ` · ${shown}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(c)}
+                      title={zh ? "编辑分类" : "Edit category"}
+                      aria-label={zh ? "编辑分类" : "Edit category"}
+                      className="min-h-[36px] px-2.5 inline-flex items-center gap-1.5 text-xs text-[var(--dash-muted)] hover:text-[var(--dash-text)] hover:bg-[var(--dash-bg)]/80 transition-colors"
+                    >
+                      <Pencil className="w-3.5 h-3.5 stroke-[1.6]" />
+                      <span>{zh ? "编辑" : "Edit"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDelId(c.id)}
+                      title={zh ? "删除分类" : "Delete category"}
+                      aria-label={zh ? "删除分类" : "Delete category"}
+                      className="w-9 h-9 inline-flex items-center justify-center text-[var(--dash-muted)] hover:text-[var(--dash-danger)] hover:bg-[var(--dash-danger-soft)] transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 stroke-[1.6]" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           )
         })}
-        {cats.length===0 && <div className="p-12 text-center"><p className="text-sm font-medium text-[var(--dash-text)]">{t.catEmpty}</p><p className="text-xs text-[var(--dash-muted)] mt-1.5">{t.catSlugHint}</p></div>}
+        {cats.length === 0 && (
+          <div className="p-14 text-center">
+            <p className="text-sm font-medium text-[var(--dash-text)]">{t.catEmpty}</p>
+            <p className="text-xs text-[var(--dash-muted)] mt-1.5">{t.catSlugHint}</p>
+          </div>
+        )}
       </div>
-      <ConfirmDialog open={!!delId} onOpenChange={(v)=>!v&&setDelId(null)} title={lang === "zh" ? "删除分类？" : "Delete this category?"} description={lang === "zh" ? "若该分类下有文章将无法删除。" : "Cannot delete if this category has posts."} confirmText={lang === "zh" ? "删除" : "Delete"} variant="danger" onConfirm={confirmDel} />
+
+      <ConfirmDialog
+        open={!!delId}
+        onOpenChange={(v) => !v && setDelId(null)}
+        title={zh ? "删除这个分类？" : "Delete this category?"}
+        description={zh ? "若该分类下仍有文章，系统将拒绝删除。" : "Cannot delete if this category still contains posts."}
+        confirmText={zh ? "删除" : "Delete"}
+        variant="danger"
+        onConfirm={confirmDel}
+      />
     </div>
   )
 }

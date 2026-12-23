@@ -6,6 +6,12 @@ const tones = {
   info: "bg-[var(--dash-info-soft)] text-[var(--dash-info)] border-[var(--dash-info-border)]",
 } as const
 
+const dots = {
+  ok: "bg-[var(--dash-ok)]",
+  warn: "bg-[var(--dash-warn)]",
+  info: "bg-[var(--dash-info)]",
+} as const
+
 export function Badge({
   tone = "ok",
   children,
@@ -14,7 +20,8 @@ export function Badge({
   children: ReactNode
 }) {
   return (
-    <span className={`text-xs px-2 py-0.5 rounded-none border font-medium whitespace-nowrap ${tones[tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-none border font-medium whitespace-nowrap ${tones[tone]}`}>
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dots[tone]}`} aria-hidden />
       {children}
     </span>
   )

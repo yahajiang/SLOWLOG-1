@@ -211,16 +211,12 @@ code, pre, .font-mono, .mono {
   pointer-events: none;
 }
 
-/* 统一「板块进入」：克制极轻上浮 4px，避免大幅跳动 */
+/* 统一「板块进入」：纯淡入，不加 transform，彻底避免破坏子级 sticky/fixed 包含块或在末帧跳动 */
 .section-in {
-  animation: sectionIn 300ms var(--ease-out) both;
+  animation: pageIn 240ms var(--ease-out) both;
 }
-@keyframes sectionIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
-}
-.section-in-2 { animation-delay: 50ms }
-.section-in-3 { animation-delay: 100ms }
+.section-in-2 { animation-delay: 45ms }
+.section-in-3 { animation-delay: 90ms }
 
 .stagger > * {
   animation: fadeIn 280ms var(--ease-out) both;
@@ -237,21 +233,21 @@ code, pre, .font-mono, .mono {
 .stagger > *:nth-child(10) { animation-delay: 345ms; }
 .stagger > *:nth-child(n + 11) { animation-delay: 345ms; }
 
-/* 展开面板（随想/搜索/折叠）：上缘下滑 + 淡入，与 TOC 一致语感 */
+/* 展开面板（随想/搜索/折叠）：极轻下拂 + 淡入，零跳动 */
 .panel-in {
-  animation: panelIn 280ms var(--ease-out) both;
+  animation: panelIn 220ms var(--ease-out) both;
 }
 @keyframes panelIn {
-  from { opacity: 0; transform: translateY(-6px); }
+  from { opacity: 0; transform: translateY(-3px); }
   to { opacity: 1; transform: none; }
 }
 .panel-out {
-  animation: panelOut 200ms var(--ease-out) both;
+  animation: panelOut 160ms var(--ease-out) both;
   pointer-events: none;
 }
 @keyframes panelOut {
   from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 0; transform: translateY(-3px); }
 }
 /* 灯箱：淡入 + 轻放大，与 scaleIn 同语感但更慢一点 */
 .lightbox-in {
@@ -392,7 +388,7 @@ code, pre, .font-mono, .mono {
 }
 
 @keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.98); }
+  from { opacity: 0; transform: scale(0.985); }
   to { opacity: 1; transform: scale(1); }
 }
 
@@ -402,12 +398,12 @@ code, pre, .font-mono, .mono {
   to { opacity: 1; }
 }
 @keyframes slideInRight {
-  from { opacity: 0; transform: translateX(10px); }
+  from { opacity: 0; transform: translateX(8px); }
   to { opacity: 1; transform: translateX(0); }
 }
 @keyframes slideOutRight {
   from { opacity: 1; transform: translateX(0); }
-  to { opacity: 0; transform: translateX(10px); }
+  to { opacity: 0; transform: translateX(8px); }
 }
 
 /* 推荐位切换：原地静谧交叉淡入淡出，彻底消除水平位移与高度回弹 */
@@ -1443,12 +1439,25 @@ body::after {
   }
 }
 
-/* 轻微高模糊纸感玻璃：统一给吸顶顶栏、分类条、悬浮浮条与搜索弹层使用 */
+/* 轻微高模糊纸感玻璃：统一给吸顶顶栏、侧边栏、分类条、悬浮浮条、后台面板与弹层使用 */
 .glass-bar {
   background-color: var(--glass-bg);
   -webkit-backdrop-filter: blur(22px) saturate(135%);
   backdrop-filter: blur(22px) saturate(135%);
   border-color: var(--glass-border);
+}
+.glass-rail {
+  background-color: color-mix(in oklab, var(--dash-card) 78%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(138%);
+  backdrop-filter: blur(24px) saturate(138%);
+  border-color: var(--glass-border);
+}
+.glass-card {
+  background-color: color-mix(in oklab, var(--dash-card) 86%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  backdrop-filter: blur(18px) saturate(130%);
+  border-color: var(--glass-border);
+  box-shadow: var(--shadow-card), inset 0 1px 0 var(--glass-highlight);
 }
 .glass-surface {
   background-color: var(--glass-bg-strong);
