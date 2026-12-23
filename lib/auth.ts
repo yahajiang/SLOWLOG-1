@@ -119,14 +119,44 @@ export type CredentialCheck =
  * 补全域名的规则。规则只能有一处 —— 挪到一个零依赖模块，三边共用。
  */
 
+async function findUserForLogin(mail: string) {
+  // 惰性加载：避免 middleware/edge 打包链拉入 pg
+  const { prisma } = await import("./prisma")
+  try {
+    // case-insensitive: legacy rows may store mixed-case emails
+    return await prisma.user.findFirst({ where: { email: { equals: mail, mode: "insensitive" } } })
+  } catch (err) {
+    // 仅本地开发期当 Neon TCP 5432 被代理拦截时，走 Neon 官方 HTTPS /sql 协议查询同一张真实 User 表（仍执行完整 bcrypt 校验）
+    if (process.env.NODE_ENV !== "development") throw err
+    const dbUrl = process.env.DATABASE_URL
+    if (!dbUrl || !dbUrl.includes("neon.tech")) throw err
+    const host = new URL(dbUrl).hostname
+    const res = await fetch(`https://${host}/sql`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Neon-Connection-String": dbUrl,
+      },
+      body: JSON.stringify({
+        query: `SELECT id, email, password, name, role FROM "User" WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+        params: [mail],
+      }),
+    })
+    if (!res.ok) throw err
+    const data = await res.json()
+    return (
+      (data.rows?.[0] as
+        | { id: string; email: string; password: string; name: string | null; role: string }
+        | undefined) ?? null
+    )
+  }
+}
+
 export async function verifyCredentials(
   email: string,
   password: string,
   request?: Request,
 ): Promise<CredentialCheck> {
-  // 惰性加载：避免 middleware/edge 打包链拉入 pg
-  const { prisma } = await import("./prisma")
-
   // ── 账号归一化（2026-09-21）：支持「用户名」登录 ──────────────────
   // Web 登录表单本就把不带 @ 的输入补全成 `用户名@slowlog.dev` 再提交；
   // 把同一约定下沉到这里，任何调用方（含将来的服务端脚本）都能直接收用户名。
@@ -147,8 +177,7 @@ export async function verifyCredentials(
   // 也要先睡最多 3s —— 叠上 Neon 冷连接（实测凭据那一枪 6.9s）就成了
   // 「卡在登录中，要刷新重试几十秒」。现在只在**确认失败之后**才睡：
   // 暴力破解者照样每次都付延时（且计的是本次的数），正确凭据不再被惩罚。
-  // case-insensitive: legacy rows may store mixed-case emails
-  const user = await prisma.user.findFirst({ where: { email: { equals: mail, mode: "insensitive" } } })
+  const user = await findUserForLogin(mail)
   if (!user) {
     recordFail(ipKey, now)
     recordFail(emailKey, now)
