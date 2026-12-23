@@ -138,14 +138,20 @@ export const changePasswordSchema = z
     email: z
       .string()
       .trim()
-      .min(3, "请输入有效邮箱")
       .max(120)
-      .refine((v) => v.includes("@"), "请输入有效邮箱"),
-    password: z.string().min(8, "密码至少 8 位"),
+      .refine((v) => !v || v.includes("@"), "请输入有效邮箱")
+      .optional(),
+    password: z
+      .string()
+      .refine((v) => !v || v.length >= 8, "新密码至少 8 位")
+      .optional(),
     confirmPassword: z.string().optional(),
-    name: z.string().trim().min(1, "请输入名称").max(60),
+    name: z.string().trim().max(60).optional(),
   })
-  .refine((d) => !d.confirmPassword || d.confirmPassword === d.password, {
+  .refine((d) => !d.password || !d.confirmPassword || d.confirmPassword === d.password, {
     message: "两次输入的密码不一致",
     path: ["confirmPassword"],
+  })
+  .refine((d) => Boolean(d.password || d.email || d.name), {
+    message: "请至少填写一项要修改的内容",
   });

@@ -1,17 +1,22 @@
 "use client"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { signOut } from "next-auth/react"
 import { Eye, EyeOff } from "lucide-react"
 import { useToast } from "@/components/ui/Toast"
 import { useLang } from "@/lib/lang-context"
 
-/** 账号管理卡片：基于 /api/auth/change-password（当前密码复核 + 两次确认 + 显隐切换） */
+/**
+ * 账号管理卡片：自动回填当前账号邮箱与名称；
+ * 支持单独改密码（邮箱/名称保持原值）、单独改邮箱或名称（新密码留空），或一并更新。
+ */
 export function AccountCard() {
   const { t, lang } = useLang()
   const zh = lang === "zh"
   const { toast } = useToast()
   const router = useRouter()
+  const [initialEmail, setInitialEmail] = useState("")
+  const [initialName, setInitialName] = useState("")
   const [currentPassword, setCurrentPassword] = useState("")
   const [email, setEmail] = useState("")
   const [name, setName] = useState("")
@@ -21,19 +26,63 @@ export function AccountCard() {
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
 
+  useEffect(() => {
+    fetch("/api/auth/change-password", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return
+        const em = d.email || ""
+        const nm = d.name || ""
+        setInitialEmail(em)
+        setInitialName(nm)
+        setEmail(em)
+        setName(nm)
+      })
+      .catch(() => {})
+  }, [])
+
+  const trimmedEmail = email.trim()
+  const trimmedName = name.trim()
+  const hasPasswordChange = password.length > 0
+  const hasEmailChange = Boolean(trimmedEmail && trimmedEmail.toLowerCase() !== initialEmail.toLowerCase())
+  const hasNameChange = Boolean(trimmedName && trimmedName !== initialName)
+  const hasAnyChange = hasPasswordChange || hasEmailChange || hasNameChange
+
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError("")
-    if (password !== confirmPassword) {
-      setError(zh ? "两次密码不一致" : "Passwords do not match")
+    if (!currentPassword) {
+      setError(zh ? "请输入当前密码以验证身份" : "Enter current password")
       return
     }
+    if (hasPasswordChange) {
+      if (password.length < 8) {
+        setError(zh ? "新密码至少 8 位" : "New password must be at least 8 characters")
+        return
+      }
+      if (password !== confirmPassword) {
+        setError(zh ? "两次新密码不一致" : "Passwords do not match")
+        return
+      }
+    }
+    if (!hasAnyChange) {
+      setError(zh ? "未检测到需要修改的内容" : "No changes to save")
+      return
+    }
+
     setSaving(true)
     try {
+      const payload: Record<string, string> = { currentPassword }
+      if (trimmedEmail) payload.email = trimmedEmail
+      if (trimmedName) payload.name = trimmedName
+      if (hasPasswordChange) {
+        payload.password = password
+        payload.confirmPassword = confirmPassword
+      }
       const r = await fetch("/api/auth/change-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword, email, password, name, confirmPassword }),
+        body: JSON.stringify(payload),
       })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) {
@@ -42,8 +91,14 @@ export function AccountCard() {
         return
       }
       toast(t.acctSaved, "success")
-      await signOut({ redirect: false })
-      router.push("/login?changed=1")
+      if (d.requiresRelogin !== false) {
+        await signOut({ redirect: false })
+        router.push("/login?changed=1")
+      } else {
+        setInitialName(d.name || trimmedName)
+        setCurrentPassword("")
+        setSaving(false)
+      }
     } catch {
       setError(zh ? "网络错误" : "Network error")
       setSaving(false)
@@ -70,52 +125,57 @@ export function AccountCard() {
           <span>{showPwd ? (zh ? "隐藏密码" : "Hide") : zh ? "显示密码" : "Show"}</span>
         </button>
       </div>
-      <p className="text-[11px] text-[var(--dash-muted)] mt-1.5 mb-5 leading-relaxed">{t.acctDesc}</p>
+      <p className="text-[11px] text-[var(--dash-muted)] mt-1.5 mb-5 leading-relaxed">
+        {zh
+          ? `可单独修改密码（保持原邮箱不动）或同时更换邮箱与显示名称${initialEmail ? ` · 当前登录：${initialEmail}` : ""}`
+          : `Update password alone or change email & name${initialEmail ? ` · Signed in as ${initialEmail}` : ""}`}
+      </p>
 
       <form onSubmit={submit} className="flex-1 flex flex-col">
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className={label}>{t.acctCurrent}</label>
+              <label className={label}>{t.acctCurrent} *</label>
               <input
                 type={showPwd ? "text" : "password"}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 className={input}
                 autoComplete="current-password"
+                placeholder={zh ? "必填，验证身份" : "Required"}
               />
             </div>
             <div>
-              <label className={label}>{t.acctEmail}</label>
+              <label className={label}>{zh ? "登录邮箱（可保持不变）" : "Email (optional)"}</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className={input}
-                placeholder="your@email.com"
+                placeholder={initialEmail || "your@email.com"}
               />
             </div>
             <div>
-              <label className={label}>{t.acctName}</label>
+              <label className={label}>{zh ? "显示名称（可保持不变）" : "Display Name (optional)"}</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className={input}
-                placeholder={zh ? "显示名称" : "Display name"}
+                placeholder={initialName || (zh ? "显示名称" : "Display name")}
               />
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={label}>{t.acctNewPass}</label>
+              <label className={label}>{zh ? "新密码（不改密码可留空）" : "New Password (optional)"}</label>
               <input
                 type={showPwd ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className={input}
                 autoComplete="new-password"
-                placeholder={zh ? "至少 8 位" : "At least 8 characters"}
+                placeholder={zh ? "至少 8 位；留空则保持原密码" : "At least 8 chars; blank to keep"}
               />
             </div>
             <div>
@@ -144,7 +204,7 @@ export function AccountCard() {
         <div className="mt-5 pt-4 border-t border-[var(--dash-border)]/60 flex justify-end">
           <button
             type="submit"
-            disabled={saving || !currentPassword || !email || !password || !confirmPassword || !name}
+            disabled={saving || !currentPassword || !hasAnyChange || (hasPasswordChange && !confirmPassword)}
             className="min-h-[40px] px-6 bg-[var(--dash-text)] text-[var(--dash-bg)] text-[13px] font-medium hover:bg-[var(--dash-accent)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             {saving ? (zh ? "保存中…" : "Saving…") : t.acctSave}
