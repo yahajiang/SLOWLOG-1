@@ -25,15 +25,20 @@ export default function ChangePasswordPage() {
     e.preventDefault()
     setError("")
 
-    if (!currentPassword.trim() || !newEmail.trim() || !newPassword.trim() || !newName.trim()) {
+    const trimmedEmail = newEmail.trim()
+    const trimmedPwd = newPassword.trim()
+    const trimmedConfirm = confirmPassword.trim()
+    const trimmedName = newName.trim()
+
+    if (!currentPassword.trim() || !trimmedEmail || !trimmedPwd || !trimmedName) {
       setError(zh ? "请填写所有字段" : "Please fill in all fields")
       return
     }
-    if (newPassword.length < 8) {
+    if (trimmedPwd.length < 8) {
       setError(zh ? "密码至少 8 位" : "Password must be at least 8 characters")
       return
     }
-    if (newPassword !== confirmPassword) {
+    if (trimmedPwd !== trimmedConfirm) {
       setError(zh ? "两次密码不一致" : "Passwords do not match")
       return
     }
@@ -45,9 +50,10 @@ export default function ChangePasswordPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           currentPassword,
-          email: newEmail.trim(),
-          password: newPassword.trim(),
-          name: newName.trim(),
+          email: trimmedEmail,
+          password: trimmedPwd,
+          confirmPassword: trimmedConfirm,
+          name: trimmedName,
         }),
       })
       const data = await res.json()
@@ -73,12 +79,12 @@ export default function ChangePasswordPage() {
         <div className="flex flex-col items-center text-center mb-7">
           <BrandMark className="w-10 h-10 text-[15px] mb-3" />
           <h1 className="serif text-2xl font-semibold text-[var(--dash-text)]">
-            {zh ? "更新默认账户" : "Update Default Account"}
+            {zh ? "修改账号与密码" : "Update Account & Password"}
           </h1>
           <p className="text-[13px] text-[var(--dash-muted)] mt-2 leading-relaxed max-w-sm">
             {zh
-              ? "检测到当前使用的是默认账户，请设置个人邮箱、新密码与显示名称后继续。"
-              : "You are using the default account. Update your email, password, and display name to continue."}
+              ? "请验证当前密码，并设置新的登录邮箱、密码与显示名称。"
+              : "Verify your current password and set your new email, password, and display name."}
           </p>
         </div>
 

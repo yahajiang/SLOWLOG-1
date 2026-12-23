@@ -24,16 +24,24 @@ export async function generateMetadata({
   const post = adaptLegacyPost(raw)!;
   const siteUrl = await getSiteUrl();
   const site = await getSettings();
+  const metaTitle = raw.seoTitle || post.titleZh || post.title;
+  const metaDesc = raw.seoDescription || post.excerptZh || post.excerpt;
+  const og = postOgMeta(post, siteUrl, site.siteName);
   return {
-    title: post.titleZh || post.title,
-    description: post.excerptZh || post.excerpt,
+    title: metaTitle,
+    description: metaDesc,
     // canonical：统一到 /posts/<id>（与 sitemap、JSON-LD url 同形态；slug 是双兼容别名），
     // 作者在 SEO 面板填了自定义 canonicalUrl 则优先。此前桌面阅读页完全没有 canonical
     //（移动端反而有）——id/slug 双流量权重无法归一。
     alternates: { canonical: raw.canonicalUrl || `${siteUrl}/posts/${post.id}` },
     // noIndex（SEO 面板字段）此前全站无消费方，此处接上
     ...(raw.noIndex ? { robots: { index: false, follow: true } } : {}),
-    openGraph: postOgMeta(post, siteUrl, site.siteName),
+    openGraph: {
+      ...og,
+      title: metaTitle,
+      description: metaDesc,
+      ...(raw.ogImage ? { images: [raw.ogImage] } : {}),
+    },
     other: {
       "article:author": post.author,
       "article:published_time": post.date,
@@ -56,7 +64,7 @@ export default async function PostPage({
   // 相关文章的打分规则在 lib/adapt.ts 的 pickRelated，这里只决定取几篇
   const relatedPosts = pickRelated(all, post, 3);
 
-  const siteUrl = await getSiteUrl();
+  const [siteUrl, site] = await Promise.all([getSiteUrl(), getSettings()]);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -69,7 +77,7 @@ export default async function PostPage({
     keywords: post.tags.join(", "),
     publisher: {
       "@type": "Organization",
-      name: "慢日志",
+      name: site.siteName || "慢日志",
     },
   };
 

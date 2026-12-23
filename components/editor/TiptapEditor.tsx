@@ -162,7 +162,7 @@ export function TiptapEditor({
     content: content || { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "" }] }] },
     editable,
     immediatelyRender: false,
-    shouldRerenderOnTransaction: false,
+    shouldRerenderOnTransaction: true,
     onUpdate: ({ editor }) => onUpdate(editor.getJSON()),
   })
 
@@ -660,7 +660,10 @@ export function TiptapEditor({
         accept="image/*"
         multiple
         className="hidden"
-        onChange={(e) => e.target.files && void handleFiles(e.target.files)}
+        onChange={(e) => {
+          if (e.target.files) void handleFiles(e.target.files)
+          e.target.value = ""
+        }}
       />
       <PromptDialog
         open={linkOpen}

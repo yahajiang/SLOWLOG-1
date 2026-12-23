@@ -19,6 +19,7 @@ export interface PostDTO {
   status: string
   categoryId: string | null
   categoryName: string | null
+  categoryNameZh: string | null
   categorySlug: string | null
   tags: string[]
   pageConfig: unknown
@@ -36,7 +37,7 @@ export interface PostDTO {
   publishedAt: Date | null
   createdAt: Date
   updatedAt: Date
-  category: ContentCategory
+  category: ContentCategory | (string & {})
   displayDate: string
   headings: { id: string; text: string; level: number }[]
   headingsZh: { id: string; text: string; level: number }[]
@@ -46,14 +47,17 @@ function toDisplayDate(d: Date | string | null): string {
   if (!d) return ""
   const date = typeof d === "string" ? new Date(d) : d
   if (isNaN(date.getTime())) return ""
-  return date.toLocaleDateString("zh-CN", { year: "numeric", month: "short", day: "numeric" })
+  return new Date(date.getTime() + 8 * 3600_000).toLocaleDateString("zh-CN", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  })
 }
 
-function extractCategory(dto: any): ContentCategory {
-  const name = dto.category?.name || dto.categoryName || "Design"
-  // map legacy enum names to current（2026-09 类目重构：Design/Build/Lab/Found/Log）
-  if (["Design", "Build", "Lab", "Found", "Log"].includes(name)) return name as ContentCategory
-  return "Design"
+function extractCategory(dto: any): ContentCategory | (string & {}) {
+  const name = (dto.category?.name || dto.categoryName || "").trim()
+  return name || "Design"
 }
 
 /**
@@ -172,6 +176,7 @@ function mapPost(row: any): PostDTO {
     status: row.status,
     categoryId: row.categoryId,
     categoryName: row.category?.name ?? null,
+    categoryNameZh: row.category?.nameZh ?? null,
     categorySlug: row.category?.slug ?? null,
     tags: row.tags ?? [],
     pageConfig: row.pageConfig,
@@ -217,11 +222,11 @@ const getCachedPostRows = unstable_cache(
     if (status === "published") {
       Object.assign(where, publicPostWhere())
     }
-    // 多取 1 条仅用于探测是否触顶
+    // 多取 1 条仅用于探测是否触顶；与归档/RSS 统一按 publishedAt 倒序
     const rows = await prisma.post.findMany({
       where,
       include: { category: true },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
       take: FRONT_LIST_LIMIT + 1,
     })
     if (rows.length > FRONT_LIST_LIMIT) {
@@ -300,6 +305,7 @@ const getCachedPostPage = unstable_cache(
           { excerpt: { contains: qs, mode: "insensitive" } },
           { excerptZh: { contains: qs, mode: "insensitive" } },
           { category: { name: { contains: qs, mode: "insensitive" } } },
+          { category: { nameZh: { contains: qs, mode: "insensitive" } } },
         ],
       })
     }
@@ -512,6 +518,11 @@ export async function getAllPostSlugs() {
 export function revalidatePostPaths(post?: { id: string; slug?: string | null }) {
   revalidateTag("posts")
   revalidatePath("/")
+  revalidatePath("/m")
+  revalidatePath("/t")
+  revalidatePath("/archive")
+  revalidatePath("/m/archive")
+  revalidatePath("/t/archive")
   revalidatePath("/rss.xml")
   revalidatePath("/sitemap.xml")
   for (const base of ["/posts", "/m/posts", "/t/posts"]) {

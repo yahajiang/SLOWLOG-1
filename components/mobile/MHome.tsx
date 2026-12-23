@@ -101,9 +101,14 @@ function MTimeline({ posts }: { posts: any[] }) {
     } catch {}
   }, [recent]);
   if (recent.length === 0) return null;
-  const year = new Date(
-    (recent[0] as any).publishedAt || (recent[0] as any).createdAt || (recent[0] as any).date
-  ).getFullYear();
+  const byYear = new Map<number, any[]>();
+  for (const p of recent) {
+    const ts = new Date((p as any).publishedAt || (p as any).createdAt || (p as any).date).getTime();
+    const y = new Date(ts + 8 * 3600_000).getUTCFullYear();
+    if (!byYear.has(y)) byYear.set(y, []);
+    byYear.get(y)!.push(p);
+  }
+  const yearGroups = [...byYear.entries()].sort((a, b) => b[0] - a[0]);
   return (
     <section className="w-full mx-auto px-5 py-10 border-t border-[var(--yh-border)]/60">
       <div className="flex items-baseline justify-between mb-5">
@@ -118,20 +123,26 @@ function MTimeline({ posts }: { posts: any[] }) {
           {t.viewAll} →
         </Link>
       </div>
-      <p className="mono text-[10px] tracking-[0.16em] uppercase text-[var(--yh-muted)]/80 mb-2">
-        {year} · {t.postsCount2(recent.length)}
-      </p>
-      <div className="divide-y divide-[var(--yh-border)]/50 border-t border-[var(--yh-border)]/50">
-        {recent.map((p: any) => {
-          const md = mdInSiteTz(p.publishedAt || p.createdAt || p.date);
-          return (
-            <Link key={p.id} href={`/m/posts/${p.id}`} className="group flex items-center gap-3 text-[14px] min-h-[48px] py-2 active:opacity-60 transition-opacity">
-              <span className="mono text-[11px] tabular-nums text-[var(--yh-muted)] w-11 shrink-0">{md}</span>
-              {reading[p.id] != null && <span className="mono text-[10px] text-[var(--yh-accent)] shrink-0">{reading[p.id]}%</span>}
-              <span className="truncate text-[var(--yh-text)]">{lang === "zh" ? p.titleZh || p.title : p.title}</span>
-            </Link>
-          );
-        })}
+      <div className="space-y-6">
+        {yearGroups.map(([yr, arr]) => (
+          <div key={yr}>
+            <p className="mono text-[10px] tracking-[0.16em] uppercase text-[var(--yh-muted)]/80 mb-2">
+              {yr} · {t.postsCount2(arr.length)}
+            </p>
+            <div className="divide-y divide-[var(--yh-border)]/50 border-t border-[var(--yh-border)]/50">
+              {arr.map((p: any) => {
+                const md = mdInSiteTz(p.publishedAt || p.createdAt || p.date);
+                return (
+                  <Link key={p.id} href={`/m/posts/${p.id}`} className="group flex items-center gap-3 text-[14px] min-h-[48px] py-2 active:opacity-60 transition-opacity">
+                    <span className="mono text-[11px] tabular-nums text-[var(--yh-muted)] w-11 shrink-0">{md}</span>
+                    {reading[p.id] != null && <span className="mono text-[10px] text-[var(--yh-accent)] shrink-0">{reading[p.id]}%</span>}
+                    <span className="truncate text-[var(--yh-text)]">{lang === "zh" ? p.titleZh || p.title : p.title}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -250,9 +261,13 @@ export function MHome({ posts, categories: dbCategories }: { posts: any[]; categ
         <section id="posts" className="w-full mx-auto px-5 py-10">
           <div className="flex items-baseline gap-2.5 mb-7">
             <h2 className="mono text-[11px] uppercase tracking-[0.2em] text-[var(--yh-muted)] font-medium">
-              {showHero ? t.latestArticles : activeCategory === "All" ? t.allArticles : lang === "zh"
-                ? dbCategories?.find((c: any) => c.name === activeCategory)?.nameZh || mCatLabel(activeCategory, t)
-                : mCatLabel(activeCategory, t)}
+              {activeCategory !== "All"
+                ? lang === "zh"
+                  ? dbCategories?.find((c: any) => c.name === activeCategory)?.nameZh || mCatLabel(activeCategory, t)
+                  : mCatLabel(activeCategory, t)
+                : showHero
+                  ? t.latestArticles
+                  : t.allArticles}
             </h2>
             <span className="mono text-[11px] tabular-nums text-[var(--yh-muted)]/60">{filtered.length}</span>
           </div>

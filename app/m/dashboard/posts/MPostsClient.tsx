@@ -135,10 +135,14 @@ export default function MobilePostsPage() {
 
   const copyLink = useCallback(
     async (id: string) => {
-      await navigator.clipboard.writeText(`${location.origin}/posts/${id}`)
-      toast(t.toastCopiedLink, "success")
+      try {
+        await navigator.clipboard.writeText(`${location.origin}/posts/${id}`)
+        toast(t.toastCopiedLink, "success")
+      } catch {
+        toast(zh ? "复制失败" : "Copy failed", "error")
+      }
     },
-    [toast, t]
+    [toast, t, zh]
   )
 
   const editNotice = useCallback(() => {
@@ -149,7 +153,7 @@ export default function MobilePostsPage() {
     <div className="space-y-4 section-in">
       <AdminTitle kicker={zh ? "稿件库 · MANUSCRIPTS" : "STUDIO · POSTS"}>{t.dashPosts}</AdminTitle>
 
-      <div className="glass-card border p-3.5 space-y-2.5">
+      <div className="relative z-20 glass-card border p-3.5 space-y-2.5">
         <div className="relative">
           <Search className="w-4 h-4 text-[var(--dash-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -372,7 +376,12 @@ export default function MobilePostsPage() {
         open={!!delId}
         onOpenChange={(v) => !v && setDelId(null)}
         title={t.editorDeleteConfirm}
-        description={t.editorDeleteDesc("")}
+        description={t.editorDeleteDesc(
+          (() => {
+            const target = posts.find((x) => x.id === delId)
+            return target ? (zh ? target.titleZh || target.title : target.title) || target.id : ""
+          })()
+        )}
         confirmText={t.dashDelete}
         variant="danger"
         onConfirm={confirmDel}

@@ -7,6 +7,7 @@ import { PANEL_CLS } from "@/components/ui/Panel"
 import { useToast } from "@/components/ui/Toast"
 import { useLang } from "@/lib/lang-context"
 import { pickStudioMotto } from "@/lib/taglines"
+import { formatDisplayDate } from "@/lib/relative-time"
 
 function StatCell({
   label,
@@ -119,8 +120,8 @@ export function MDashHome({
                     {p.status === "published" ? t.dashPublished : p.status === "draft" ? t.dashDraft : p.status}
                   </p>
                 </div>
-                <span className="mono text-[11px] text-[var(--dash-muted)] shrink-0 tabular-nums">
-                  {new Date(p.updatedAt).toLocaleDateString()}
+                <span className="mono text-[11px] text-[var(--dash-muted)] shrink-0 tabular-nums" suppressHydrationWarning>
+                  {formatDisplayDate(p.updatedAt, lang)}
                 </span>
               </button>
             )

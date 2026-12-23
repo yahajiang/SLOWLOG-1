@@ -22,7 +22,7 @@ export default function NotFound() {
     if (busy) return;
     setBusy(true);
     try {
-      const r = await fetch("/api/posts");
+      const r = await fetch("/api/posts?status=published");
       const j = await r.json();
       const list = Array.isArray(j) ? j : j.posts || [];
       if (!list.length) throw new Error("empty");

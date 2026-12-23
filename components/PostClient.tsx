@@ -1,11 +1,13 @@
 "use client"
 
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { SiteBrand } from "@/components/SiteBrand"
 import dynamic from "next/dynamic"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useLang } from "@/lib/lang-context"
+import { catLabel } from "./HomeClient"
 import { getReadProgress, saveReadProgress, clearReadProgress } from "@/lib/read-progress"
 import {
   DEFAULT_READER_PREFS,
@@ -58,6 +60,8 @@ export function PostClient({
 }) {
   const { t, lang } = useLang()
   const zh = lang === "zh"
+  const pathname = usePathname()
+  const treePrefix = pathname.startsWith("/t") ? "/t" : ""
   const relative = useRelativeTime(rawPost.createdAt || rawPost.date, lang)
   const post = zh
     ? {
@@ -74,18 +78,19 @@ export function PostClient({
     parsePageConfig((prismaRaw as any)?.pageConfig),
     parsePageConfig(siteSettings.defaultPageConfig)
   )
-  const [sysDark, setSysDark] = useState(false)
+  const [globalDark, setGlobalDark] = useState(false)
   useEffect(() => {
-    if (pageConfig?.theme !== "system") return
-    const mq = window.matchMedia("(prefers-color-scheme: dark)")
-    setSysDark(mq.matches)
-    const fn = (e: MediaQueryListEvent) => setSysDark(e.matches)
-    mq.addEventListener("change", fn)
-    return () => mq.removeEventListener("change", fn)
-  }, [pageConfig?.theme])
-  const isDark = pageConfig?.theme === "dark" || (pageConfig?.theme === "system" && sysDark)
+    const sync = () => setGlobalDark(document.documentElement.classList.contains("dark"))
+    sync()
+    const mo = new MutationObserver(sync)
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+    return () => mo.disconnect()
+  }, [])
+  // 尊重全站暗色开关；仅作者显式设置暗色主题时强制暗色，不再用默认 light 覆盖全站夜间模式
+  const isDark = pageConfig?.theme === "dark" || globalDark
   const isFullscreen = pageConfig?.layout === "fullscreen"
-  const showTOC = !isFullscreen
+  const showTOC = !isFullscreen && pageConfig?.showTOC !== false
+  const readMinutes = parseInt(post.readTime) || 5
 
   const postId = rawPost.id || post.id
   const [resumePct, setResumePct] = useState<number | null>(null)
@@ -219,13 +224,13 @@ export function PostClient({
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" })
   }
 
-  const repoUrl = (prismaRaw as any)?.repoUrl || (rawPost as any)?.repoUrl || REPO_MAP[rawPost.id]
+  const repoUrl = (prismaRaw as any)?.repoUrl || (rawPost as any)?.repoUrl || REPO_MAP[(rawPost as any)?.slug || ""] || REPO_MAP[rawPost.id]
 
   return (
     <div
       data-focus-reading={focusMode ? "1" : undefined}
-      className={`min-h-screen flex flex-col bg-[var(--yh-bg)] text-[var(--yh-text)] ${isDark ? "dark" : ""} ${
-        pageConfig?.theme === "light" ? "sl-force-light" : ""
+      className={`min-h-screen flex flex-col bg-[var(--yh-bg)] text-[var(--yh-text)] ${
+        pageConfig?.theme === "dark" ? "dark" : ""
       }`}
       style={{
         ...(pageConfig?.backgroundColor && pageConfig.backgroundColor !== "#FFFFFF" && !isDark
@@ -235,7 +240,7 @@ export function PostClient({
       } as any}
     >
       <Lightbox />
-      <ReadingProgress />
+      <ReadingProgress totalMinutes={readMinutes} />
       <SelectionQuote
         containerRef={articleRef}
         title={post.title}
@@ -345,7 +350,7 @@ export function PostClient({
             <LanguageSwitcher ghost />
             <span aria-hidden className="w-px h-4 bg-[var(--yh-border)]/80 mx-1" />
             <Link
-              href="/"
+              href={treePrefix || "/"}
               className="mono inline-flex items-center gap-1.5 min-h-[48px] px-2 text-[11px] tracking-[0.14em] uppercase text-[var(--yh-muted)] hover:text-[var(--yh-text)] transition-colors whitespace-nowrap"
               aria-label={t.backToPosts}
             >
@@ -480,12 +485,12 @@ export function PostClient({
 
               {showTOC && (
                 <div className="focus-dim">
-                  <TableOfContents headings={post.headings} readMinutes={parseInt(post.readTime) || undefined} />
+                  <TableOfContents headings={post.headings} readMinutes={readMinutes} />
                 </div>
               )}
             </div>
 
-            {tocDrawer && (
+            {tocDrawer && showTOC && (
               <div className="lg:hidden focus-dim">
                 <TocDrawer headings={post.headings || []} hideOnLg />
               </div>
@@ -504,11 +509,11 @@ export function PostClient({
                 {relatedPosts.map((rp) => (
                   <Link
                     key={rp.id}
-                    href={`/posts/${rp.id}`}
+                    href={`${treePrefix}/posts/${rp.id}`}
                     className="group block pt-4 border-t border-[var(--yh-border)]/60 hover:border-[var(--yh-text)]/50 transition-colors duration-[var(--duration-normal)]"
                   >
                     <div className="flex items-center gap-2 mono text-[10px] tracking-[0.14em] uppercase text-[var(--yh-muted)] mb-2">
-                      <span>{rp.category}</span>
+                      <span>{zh ? (rp as any).categoryNameZh || catLabel(rp.category, t) : catLabel(rp.category, t)}</span>
                       <span className="opacity-40">·</span>
                       <span className="tabular-nums normal-case tracking-normal">{formatDisplayDate(rp.date, lang)}</span>
                     </div>

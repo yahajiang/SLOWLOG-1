@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLang } from "@/lib/lang-context";
 import { useScrollSpy } from "@/lib/hooks/use-scroll-spy";
 
@@ -12,8 +12,16 @@ export function TableOfContents({
   readMinutes?: number;
 }) {
   const [expanded, setExpanded] = useState(true);
+  const [isLg, setIsLg] = useState(true);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setIsLg(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   const { t } = useLang();
-  const { activeId, progress, railProgress, scrollToHeading } = useScrollSpy(headings);
+  const { activeId, progress, railProgress, scrollToHeading } = useScrollSpy(headings, { enabled: isLg });
 
   if (headings.length === 0) return null;
   const pct = Math.round(progress * 100);

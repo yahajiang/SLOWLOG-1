@@ -6,7 +6,7 @@ import { PROGRESS_EVENT } from "@/lib/hooks/use-scroll-spy";
 
 type ProgressDetail = { progress: number; articleProgress: number };
 
-export function ReadingProgress() {
+export function ReadingProgress({ totalMinutes = 5 }: { totalMinutes?: number } = {}) {
   const { t } = useLang();
   const [progress, setProgress] = useState(0);
   const [visible, setVisible] = useState(false);
@@ -16,11 +16,12 @@ export function ReadingProgress() {
   const external = useRef(false);
 
   useEffect(() => {
+    const safeMinutes = Math.max(1, Number.isFinite(totalMinutes) && totalMinutes > 0 ? totalMinutes : 5);
     function paint(pct: number, articlePct: number) {
       const p = Math.min(100, Math.max(0, pct));
       setProgress(p);
       setVisible(window.scrollY > 120);
-      const mins = Math.max(1, Math.round((100 - p) * 0.08));
+      const mins = Math.max(1, Math.round(((100 - p) / 100) * safeMinutes));
       // 剩余时间直接写入占位节点（P2-4）。配套改动：PostClient 中该节点已改为
       // 空占位 <span data-remaining /> —— 否则 React 每次重渲染都会把文案打回初始值，
       // 造成"命令式写入 vs 虚拟 DOM"双源互相覆盖。
@@ -107,7 +108,7 @@ export function ReadingProgress() {
       ro.disconnect();
       cancelAnimationFrame(rafId);
     };
-  }, [t]);
+  }, [t, totalMinutes]);
 
   return (
     <>

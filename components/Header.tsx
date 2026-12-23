@@ -55,7 +55,7 @@ export function Header(_props: HeaderProps = {}) {
     >
       <div className="w-full max-w-[min(92%,1200px)] 2xl:max-w-[min(72%,1520px)] mx-auto px-6 h-full">
         <div className="flex items-center justify-between h-full">
-          <Link href="/" className="flex items-center gap-3 group shrink-0 min-h-[48px]">
+          <Link href={homeHref} className="flex items-center gap-3 group shrink-0 min-h-[48px]">
             {settings.logoUrl ? (
               <img src={settings.logoUrl} alt="" className="w-[26px] h-[26px] rounded-full object-cover shrink-0" />
             ) : (

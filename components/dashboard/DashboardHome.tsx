@@ -7,6 +7,7 @@ import { AdminTitle } from "@/components/ui/AdminTitle"
 import { PANEL_CLS } from "@/components/ui/Panel"
 import { useLang } from "@/lib/lang-context"
 import { pickStudioMotto } from "@/lib/taglines"
+import { formatDisplayDate } from "@/lib/relative-time"
 
 type DashData = {
   total: number
@@ -181,8 +182,8 @@ export function DashboardHome({ data }: { data: DashData }) {
                       <p className="text-[11px] text-[var(--dash-muted)] mt-1 truncate">{meta}</p>
                     )}
                   </div>
-                  <span className="mono text-[11px] text-[var(--dash-muted)] shrink-0 tabular-nums">
-                    {new Date(p.updatedAt).toLocaleDateString()}
+                  <span className="mono text-[11px] text-[var(--dash-muted)] shrink-0 tabular-nums" suppressHydrationWarning>
+                    {formatDisplayDate(p.updatedAt, lang)}
                   </span>
                 </Link>
               )
@@ -266,8 +267,8 @@ export function DashboardHome({ data }: { data: DashData }) {
                     <p className="text-[13px] text-[var(--dash-text)] line-clamp-2 leading-relaxed">
                       {zh ? n.contentZh || n.content : n.content}
                     </p>
-                    <p className="mono text-[10px] text-[var(--dash-muted)] mt-1.5 tabular-nums">
-                      {new Date(n.createdAt).toLocaleString()}
+                    <p className="mono text-[10px] text-[var(--dash-muted)] mt-1.5 tabular-nums" suppressHydrationWarning>
+                      {formatDisplayDate(n.createdAt, lang)}
                     </p>
                   </div>
                 ))}

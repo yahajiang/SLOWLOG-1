@@ -138,7 +138,7 @@ export function SearchPanel() {
         return r.json()
       })
       .then((d: IndexData) => {
-        indexRef.current = d
+        if (!d.offline) indexRef.current = d
         setIndex(d)
       })
       .catch((e: any) => {
@@ -225,8 +225,15 @@ export function SearchPanel() {
     } catch {}
   }, [toast, zh])
 
-  const randomArticleAction = useCallback(() => {
-    const pool = indexRef.current?.posts || []
+  const randomArticleAction = useCallback(async () => {
+    let pool = indexRef.current?.posts || []
+    if (!pool.length) {
+      try {
+        const res = await fetch("/api/posts?status=published")
+        const data = await res.json().catch(() => [])
+        if (Array.isArray(data)) pool = data
+      } catch {}
+    }
     if (!pool.length) return
     const currentId = pathname.split("/posts/")[1]?.split("/")[0]
     const candidates = pool.filter((p) => p.id !== currentId)

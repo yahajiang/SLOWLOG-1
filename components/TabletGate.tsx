@@ -12,12 +12,16 @@ export function TabletGate() {
     try {
       const p = window.location.pathname;
       if (p.startsWith("/m") || p.startsWith("/t") || p.startsWith("/api") || p.startsWith("/dashboard")) return;
+      // 仅对存在 /t 对应路由的页面生效（避免把 /login、/tag/*、/privacy 重定向到不存在的 /t/* 导致 404）
+      const supported = p === "/" || p === "/archive" || p.startsWith("/posts/");
+      if (!supported) return;
       if (document.cookie.includes("view=")) return;
       if (window.sessionStorage.getItem("tl-gated")) return;
       if (!window.matchMedia("(min-width: 768px) and (max-width: 1366px) and (pointer: coarse)").matches) return;
       document.cookie = "view=tablet; path=/; max-age=31536000; samesite=lax";
       window.sessionStorage.setItem("tl-gated", "1");
-      window.location.replace(p === "/" ? "/t" : "/t" + p);
+      const target = (p === "/" ? "/t" : "/t" + p) + window.location.search + window.location.hash;
+      window.location.replace(target);
     } catch {}
   }, []);
   return null;

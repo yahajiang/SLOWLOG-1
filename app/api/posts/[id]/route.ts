@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth, passwordChangeRequired } from "@/lib/auth"
 import { apiError, apiZodError } from "@/lib/api-utils"
-import { adminAuthError, requireAdminAuth } from "@/lib/app-auth"
+import { adminAuthError, requireAdminAuth, sessionIsAdmin } from "@/lib/app-auth"
 import { postUpdateSchema } from "@/lib/schemas"
 import { prisma } from "@/lib/prisma"
 import { isPublicPost, revalidatePostPaths } from "@/lib/posts"
@@ -9,17 +9,18 @@ import { isPublicPost, revalidatePostPaths } from "@/lib/posts"
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const session = await auth()
+  const isAdmin = !!session && sessionIsAdmin(session)
   const post =
     (await prisma.post.findUnique({ where: { id }, include: { category: true } })) ||
     // P3-25：与页面层（app/posts/[id]/page.tsx 的 `slug || id` 双兼容）对齐。
     // 旧实现只按 id 查询，导致同一地址「页面能打开、API 却 404」。
     (await prisma.post.findUnique({ where: { slug: id }, include: { category: true } }))
   if (!post) return apiError(404, "内容不存在")
-  if (!session && !isPublicPost(post)) {
+  if (!isAdmin && !isPublicPost(post)) {
     return apiError(404, "内容不存在")
   }
   return NextResponse.json(post, {
-    headers: session
+    headers: isAdmin
       ? { "Cache-Control": "private, no-store", Vary: "Cookie" }
       : { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300", Vary: "Cookie" },
   })
@@ -41,36 +42,37 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   const data: any = {}
   if (body.title !== undefined) data.title = body.title
   if (body.titleZh !== undefined) data.titleZh = body.titleZh
-  if (body.slug !== undefined) data.slug = body.slug
-  if (body.excerpt !== undefined) data.excerpt = body.excerpt
-  if (body.excerptZh !== undefined) data.excerptZh = body.excerptZh
+  if (body.slug !== undefined && body.slug !== null && body.slug !== "") data.slug = body.slug
+  if (body.excerpt !== undefined) data.excerpt = body.excerpt ?? ""
+  if (body.excerptZh !== undefined) data.excerptZh = body.excerptZh ?? ""
   if (body.summary !== undefined) data.summary = body.summary
-  if (body.content !== undefined) data.content = body.content
+  if (body.content !== undefined && body.content !== null) data.content = body.content
   if (body.status !== undefined) {
     data.status = body.status
-    if (body.status === "published") data.publishedAt = new Date()
+    // 仅在首次发布且尚无发布时间时写入当前时间，避免编辑已发布或定时文章时覆盖原 publishedAt
+    if (body.status === "published" && !prev.publishedAt) data.publishedAt = new Date()
   }
   // 定时发布（v0.3 P1-8）：显式传 publishedAt（未来时间）覆盖上面的 now——
   // 前台查询惰性过滤（publishedAt <= now），到期自然放出，无需 cron
-  if (body.publishedAt !== undefined) {
+  if (body.publishedAt !== undefined && body.publishedAt !== null) {
     const d = new Date(body.publishedAt)
     if (!isNaN(d.getTime())) data.publishedAt = d
   }
   if (body.categoryId !== undefined) data.categoryId = body.categoryId
   if (body.tags !== undefined) data.tags = Array.isArray(body.tags) ? body.tags.map((t: string) => String(t).trim()).filter(Boolean) : []
-  if (body.pageConfig !== undefined) data.pageConfig = body.pageConfig
+  if (body.pageConfig !== undefined && body.pageConfig !== null) data.pageConfig = body.pageConfig
   if (body.seoTitle !== undefined) data.seoTitle = body.seoTitle
   if (body.seoTitleZh !== undefined) data.seoTitleZh = body.seoTitleZh
   if (body.seoDescription !== undefined) data.seoDescription = body.seoDescription
   if (body.seoDescriptionZh !== undefined) data.seoDescriptionZh = body.seoDescriptionZh
-  if (body.seoKeywords !== undefined) data.seoKeywords = body.seoKeywords
+  if (body.seoKeywords !== undefined && body.seoKeywords !== null) data.seoKeywords = body.seoKeywords
   if (body.ogImage !== undefined) data.ogImage = body.ogImage
   if (body.canonicalUrl !== undefined) data.canonicalUrl = body.canonicalUrl
   if (body.noIndex !== undefined) data.noIndex = !!body.noIndex
   if (body.featured !== undefined) data.featured = !!body.featured
-  if (body.readTime !== undefined) data.readTime = body.readTime
-  if (body.author !== undefined) data.author = body.author
-  if (body.authorInitial !== undefined) data.authorInitial = body.authorInitial
+  if (body.readTime !== undefined && body.readTime !== null) data.readTime = body.readTime
+  if (body.author !== undefined && body.author !== null) data.author = body.author
+  if (body.authorInitial !== undefined && body.authorInitial !== null) data.authorInitial = body.authorInitial
 
   try {
     const post = await prisma.post.update({ where: { id }, data })

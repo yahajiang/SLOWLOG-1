@@ -27,8 +27,20 @@ export function TocDrawer({
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [isLg, setIsLg] = useState(false);
+  useEffect(() => {
+    if (!hideOnLg) return;
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setIsLg(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, [hideOnLg]);
   const { t } = useLang();
-  const { activeIdx, progress, scrollToHeading } = useScrollSpy(headings, { offsetPx });
+  const { activeIdx, progress, scrollToHeading } = useScrollSpy(headings, {
+    offsetPx,
+    enabled: !hideOnLg || !isLg,
+  });
   const listRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => setMounted(true), []);

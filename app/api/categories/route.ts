@@ -4,8 +4,8 @@ import { unstable_cache } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { apiError, apiZodError } from "@/lib/api-utils"
 import { categoryCreateSchema } from "@/lib/schemas"
-import { passwordChangeRequired } from "@/lib/auth"
-import { adminAuthError, requireAdminAuth } from "@/lib/app-auth"
+import { auth, passwordChangeRequired } from "@/lib/auth"
+import { adminAuthError, requireAdminAuth, sessionIsAdmin } from "@/lib/app-auth"
 import { publicPostWhere } from "@/lib/posts"
 
 const getCachedCategories = unstable_cache(
@@ -23,6 +23,14 @@ const getCachedCategories = unstable_cache(
 
 export async function GET() {
   try {
+    const session = await auth()
+    if (session && sessionIsAdmin(session)) {
+      const cats = await prisma.category.findMany({
+        include: { _count: { select: { posts: true } } },
+        orderBy: { createdAt: "asc" },
+      })
+      return NextResponse.json(cats, { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } })
+    }
     const cats = await getCachedCategories()
     return NextResponse.json(cats)
   } catch (e) {

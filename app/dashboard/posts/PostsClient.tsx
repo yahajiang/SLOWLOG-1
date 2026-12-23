@@ -132,9 +132,13 @@ export default function PostsPage() {
 
   const copyLink = useCallback(
     async (id: string) => {
-      const url = `${location.origin}/posts/${id}`
-      await navigator.clipboard.writeText(url)
-      toast(zh ? "链接已复制" : "Link copied", "success")
+      try {
+        const url = `${location.origin}/posts/${id}`
+        await navigator.clipboard.writeText(url)
+        toast(zh ? "链接已复制" : "Link copied", "success")
+      } catch {
+        toast(zh ? "复制失败" : "Copy failed", "error")
+      }
     },
     [toast, zh]
   )
@@ -191,13 +195,23 @@ export default function PostsPage() {
   )
 
   const confirmBulkDel = useCallback(async () => {
-    const ids = new Set(selected)
-    setPosts((prev) => prev.filter((x) => !ids.has(x.id)))
-    for (const id of selected) await fetch(`/api/posts/${id}`, { method: "DELETE", cache: "no-store" })
-    toast(zh ? `已删除 ${selected.size} 篇` : `${selected.size} deleted`, "success")
-    setSelected(new Set())
+    const ids = Array.from(selected)
+    const idSet = new Set(ids)
+    setPosts((prev) => prev.filter((x) => !idSet.has(x.id)))
     setBulkConfirm(false)
-  }, [selected, toast, zh])
+    let fail = 0
+    for (const id of ids) {
+      const r = await fetch(`/api/posts/${id}`, { method: "DELETE", cache: "no-store" })
+      if (!r.ok) fail++
+    }
+    setSelected(new Set())
+    if (fail > 0) {
+      toast(t.dashOpFail, "error")
+      await load()
+    } else {
+      toast(zh ? `已删除 ${ids.length} 篇` : `${ids.length} deleted`, "success")
+    }
+  }, [selected, toast, zh, t, load])
 
   const togglePublish = useCallback(
     async (p: any) => {
@@ -242,20 +256,34 @@ export default function PostsPage() {
 
   const duplicate = useCallback(
     async (p: any) => {
+      // 列表接口为了轻量不包含正文 content 与 pageConfig，复制前先拉取完整文章详情
+      let full = p
+      try {
+        const detailRes = await fetch(`/api/posts/${p.id}`, { cache: "no-store" })
+        if (detailRes.ok) full = await detailRes.json()
+      } catch {}
+      const suffix = `-copy-${Date.now()}`
+      const baseSlug = String(full.slug || "post").slice(0, Math.max(2, 120 - suffix.length)).replace(/-+$/, "")
       const r = await fetch("/api/posts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title: p.title + " 副本",
-          titleZh: (p.titleZh || p.title) + " 副本",
-          slug: p.slug + "-copy-" + Date.now(),
-          excerpt: p.excerpt,
-          excerptZh: p.excerptZh,
-          content: p.content,
+          title: (full.title || "未命名") + " 副本",
+          titleZh: (full.titleZh || full.title || "未命名") + " 副本",
+          slug: `${baseSlug}${suffix}`,
+          excerpt: full.excerpt ?? "",
+          excerptZh: full.excerptZh ?? full.excerpt ?? "",
+          content: full.content,
           status: "draft",
-          categoryId: p.categoryId,
-          tags: p.tags,
-          pageConfig: p.pageConfig,
+          categoryId: full.categoryId,
+          tags: Array.isArray(full.tags) && full.tags.length ? full.tags : ["draft"],
+          pageConfig: full.pageConfig || undefined,
+          seoTitle: full.seoTitle || undefined,
+          seoDescription: full.seoDescription || undefined,
+          seoKeywords: Array.isArray(full.seoKeywords) ? full.seoKeywords : undefined,
+          readTime: full.readTime || undefined,
+          author: full.author || undefined,
+          authorInitial: full.authorInitial || undefined,
         }),
         cache: "no-store",
       })
@@ -345,9 +373,9 @@ export default function PostsPage() {
       </div>
 
       {/* 吸顶和纸高模糊筛选条 */}
-      <div className="sticky top-4 z-10 glass-bar border p-3.5 space-y-2.5">
+      <div className="sticky top-4 z-20 glass-bar border p-3.5 space-y-2.5">
         <div className="flex flex-wrap gap-2 items-center">
-          <div className="relative flex-1 min-w-[220px]">
+          <div className="relative flex-1 min-w-[180px]">
             <Search className="w-3.5 h-3.5 text-[var(--dash-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               value={q}
@@ -380,7 +408,7 @@ export default function PostsPage() {
             }}
             options={statusOptions}
             ariaLabel={zh ? "状态筛选" : "Status"}
-            className="w-[128px]"
+            className="w-[116px]"
           />
           <DropdownSelect
             value={catFilter}
@@ -390,7 +418,7 @@ export default function PostsPage() {
             }}
             options={catOptions}
             ariaLabel={zh ? "分类筛选" : "Category"}
-            className="w-[132px]"
+            className="w-[118px]"
           />
           <DropdownSelect
             value={featuredOnly ? "1" : "0"}
@@ -400,7 +428,7 @@ export default function PostsPage() {
             }}
             options={featuredOptions}
             ariaLabel={zh ? "精选筛选" : "Featured"}
-            className="w-[120px]"
+            className="w-[108px]"
           />
           <DropdownSelect
             value={sort}
@@ -410,7 +438,7 @@ export default function PostsPage() {
             }}
             options={sortOptions}
             ariaLabel={zh ? "排序" : "Sort"}
-            className="w-[138px]"
+            className="w-[124px]"
           />
           <DropdownSelect
             value={String(pageSize)}
@@ -420,7 +448,7 @@ export default function PostsPage() {
             }}
             options={pageSizeOptions}
             ariaLabel={zh ? "每页条数" : "Page size"}
-            className="w-[104px]"
+            className="w-[96px]"
           />
           {hasFilters && (
             <button

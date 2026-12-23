@@ -10,9 +10,18 @@ import { getSiteUrlSync } from "@/lib/site-url";
 // v0.5：改为服务端分页（?page=，每页最多 FRONT_PAGE_SIZE_MAX 篇）。
 export const revalidate = 60;
 
+function safeDecodeTag(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ tag: string }> }): Promise<Metadata> {
   const { tag } = await params;
-  const name = decodeURIComponent(tag);
+  const name = safeDecodeTag(tag);
+  if (!name) return { title: "标签未找到" };
   return {
     title: `#${name}`,
     description: `标签「${name}」下的全部文章`,
@@ -30,7 +39,8 @@ export default async function TagPage({
 }) {
   const { tag } = await params;
   const sp = await searchParams;
-  const name = decodeURIComponent(tag);
+  const name = safeDecodeTag(tag);
+  if (!name) notFound();
   const requested = Math.max(1, Number(sp.page) || 1);
 
   const settings = await getSettings();

@@ -22,10 +22,13 @@ export async function GET(req: NextRequest) {
   const gate = await requireAdminAuth(req)
   if (!gate.ok) return adminAuthError(gate.reason)
   if (gate.kind === "session" && passwordChangeRequired(gate.session)) return apiError(403, "请先修改默认密码")
-  // 分页：page 从 1 起（默认 1；每页 100）
-  const pageParam = parseInt(new URL(req.url).searchParams.get("page") || "", 10)
+  // 分页：page 从 1 起，pageSize 默认 100（支持 1..100，移动端更多页只取 9 条）
+  const sp = new URL(req.url).searchParams
+  const pageParam = parseInt(sp.get("page") || "", 10)
   const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1
-  const items = await prisma.media.findMany({ orderBy: { createdAt: "desc" }, take: 100, skip: (page - 1) * 100 })
+  const sizeParam = parseInt(sp.get("pageSize") || "", 10)
+  const pageSize = Number.isFinite(sizeParam) && sizeParam >= 1 ? Math.min(100, sizeParam) : 100
+  const items = await prisma.media.findMany({ orderBy: { createdAt: "desc" }, take: pageSize, skip: (page - 1) * pageSize })
   const total = await prisma.media.count()
   const res = NextResponse.json(items)
   res.headers.set("X-Total-Count", String(total))
@@ -64,6 +67,8 @@ export async function POST(req: NextRequest) {
       const safeName = sanitizeFilename(file.name)
       const filename = `${Date.now()}-${safeName}`
       const res = await compressAndUpload(buffer, filename, { quality: 75 })
+      // 先入回滚清单再写库：即便 prisma.media.create 失败也能自动清理孤儿文件
+      uploadedUrls.push(res.url)
       const media = await prisma.media.create({
         data: {
           filename: safeName,
@@ -75,7 +80,6 @@ export async function POST(req: NextRequest) {
           alt: "",
         },
       })
-      uploadedUrls.push(res.url)
       results.push(media)
     }
   } catch (e: any) {

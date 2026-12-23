@@ -64,15 +64,17 @@ export async function POST(req: Request) {
     return apiError(403, "请先修改默认密码")
   }
   try {
-    const parsed = thoughtSchema.safeParse(await req.json());
-  if (!parsed.success) return apiZodError(parsed.error)
-  const body = parsed.data
-    const text = body.textZh || body.text || body.content || ""
-    if (!text || text.length > 500) return apiError(400, "内容需 1-500 字")
-    const doc = await prisma.note.create({ data: { content: text, contentZh: body.textZh || text } })
+    const parsed = thoughtSchema.safeParse(await req.json().catch(() => ({})))
+    if (!parsed.success) return apiZodError(parsed.error)
+    const body = parsed.data
+    const textEn = (body.text || body.content || body.textZh || "").trim()
+    const textZh = (body.textZh || textEn).trim()
+    if (!textEn || textEn.length > 500 || textZh.length > 500) return apiError(400, "内容需 1-500 字")
+    const doc = await prisma.note.create({ data: { content: textEn, contentZh: textZh } })
     revalidateTag("thoughts")
     revalidatePath("/")
     revalidatePath("/m")
+    revalidatePath("/t")
     return NextResponse.json({ id: doc.id, text: doc.content, textZh: doc.contentZh, createdAt: doc.createdAt })
   } catch (e) {
     console.error(e)

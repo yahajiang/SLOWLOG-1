@@ -25,7 +25,8 @@ export function MDashNav() {
         {tabs.map((item) => {
           const active =
             pathname === item.href ||
-            (item.href !== "/m/dashboard" && pathname.startsWith(item.href))
+            (item.href !== "/m/dashboard" && pathname.startsWith(item.href)) ||
+            (item.href === "/m/dashboard/more" && pathname.startsWith("/m/dashboard/categories"))
           const Icon = item.icon
           return (
             <Link

@@ -33,8 +33,8 @@ export default function MobileNotesPage() {
   const { t, lang } = useLang()
   const zh = lang === "zh"
 
-  const fetchNotes = async () => {
-    const r = await loadList<any>(`/api/thoughts?page=${page}`)
+  const fetchNotes = async (p = page) => {
+    const r = await loadList<any>(`/api/thoughts?page=${p}`)
     setNotes(
       r.data.map((d: any) => ({
         id: d.id,
@@ -49,7 +49,7 @@ export default function MobileNotesPage() {
   }
 
   useEffect(() => {
-    void fetchNotes()
+    void fetchNotes(page)
   }, [page])
 
   const submit = async () => {
@@ -59,30 +59,37 @@ export default function MobileNotesPage() {
       return
     }
     setSending(true)
-    setPage(1)
-    setNotes((prev) => [{ id: `local-${Date.now()}`, content: text, contentZh: text, createdAt: new Date().toISOString() }, ...prev])
-    setInput("")
     const r = await fetch("/api/thoughts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text }),
       cache: "no-store",
     })
-    if (!r.ok) {
-      toast(t.toastPublishFail, "error")
-      setNotes((prev) => prev.filter((n) => !String(n.id).startsWith("local-")))
-    } else toast(t.toastPublished, "success")
     setSending(false)
-    void fetchNotes()
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}))
+      toast(j.error || t.toastPublishFail, "error")
+      return
+    }
+    setInput("")
+    toast(t.toastPublished, "success")
+    setPage(1)
+    void fetchNotes(1)
   }
 
   const confirmDel = async () => {
     if (!delId) return
-    setNotes((prev) => prev.filter((n) => n.id !== delId))
+    const targetId = delId
+    setNotes((prev) => prev.filter((n) => n.id !== targetId))
     setDelId(null)
-    const r = await fetch(`/api/thoughts/${delId}`, { method: "DELETE", cache: "no-store" })
-    if (r.ok) toast(t.dashDeleted, "success")
-    else void fetchNotes()
+    const r = await fetch(`/api/thoughts/${targetId}`, { method: "DELETE", cache: "no-store" })
+    if (r.ok) {
+      setTotal((prev) => Math.max(0, prev - 1))
+      toast(t.dashDeleted, "success")
+    } else {
+      toast(t.dashOpFail, "error")
+      void fetchNotes(page)
+    }
   }
 
   return (

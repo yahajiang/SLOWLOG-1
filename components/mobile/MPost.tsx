@@ -64,7 +64,6 @@ export function MPost({
     parsePageConfig((prismaRaw as any)?.pageConfig),
     parsePageConfig(siteSettings.defaultPageConfig)
   )
-  const [sysDark, setSysDark] = useState(false)
   const postId = rawPost.id || post.id
   const [resumePct, setResumePct] = useState<number | null>(null)
   const [portalReady, setPortalReady] = useState(false)
@@ -167,22 +166,24 @@ export function MPost({
     } catch {}
   }, [post.id])
 
+  const [globalDark, setGlobalDark] = useState(false)
   useEffect(() => {
-    if (pageConfig?.theme !== "system") return
-    const mq = window.matchMedia("(prefers-color-scheme: dark)")
-    setSysDark(mq.matches)
-    const fn = (e: MediaQueryListEvent) => setSysDark(e.matches)
-    mq.addEventListener("change", fn)
-    return () => mq.removeEventListener("change", fn)
-  }, [pageConfig?.theme])
+    const sync = () => setGlobalDark(document.documentElement.classList.contains("dark"))
+    sync()
+    const mo = new MutationObserver(sync)
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+    return () => mo.disconnect()
+  }, [])
 
-  const isDark = pageConfig?.theme === "dark" || (pageConfig?.theme === "system" && sysDark)
-  const repoUrl = (prismaRaw as any)?.repoUrl || (rawPost as any)?.repoUrl || REPO_MAP[rawPost.id]
+  const isDark = pageConfig?.theme === "dark" || globalDark
+  const showTOC = pageConfig?.layout !== "fullscreen" && pageConfig?.showTOC !== false
+  const readMinutes = parseInt(post.readTime) || 5
+  const repoUrl = (prismaRaw as any)?.repoUrl || (rawPost as any)?.repoUrl || REPO_MAP[(rawPost as any)?.slug || ""] || REPO_MAP[rawPost.id]
 
   return (
-    <div data-m="1" className="min-h-screen flex flex-col bg-[var(--yh-bg)]">
+    <div data-m="1" className={`min-h-screen flex flex-col bg-[var(--yh-bg)] ${pageConfig?.theme === "dark" ? "dark" : ""}`}>
       <Lightbox />
-      <ReadingProgress />
+      <ReadingProgress totalMinutes={readMinutes} />
       <SelectionQuote
         containerRef={articleRef}
         title={post.title}
@@ -336,16 +337,20 @@ export function MPost({
               className="reader-prose min-w-0"
             >
               {content ? (
-                <PostRenderer content={content} pageConfig={pageConfig} />
+                <PostRenderer content={content} pageConfig={pageConfig} isDark={isDark} />
               ) : (
                 <p className="text-[15px] text-[var(--yh-muted)] py-6 text-center">{t.contentMissing}</p>
               )}
               <div className="flex items-center justify-between gap-3 flex-wrap mt-10 pt-5 border-t border-[var(--yh-border)]/70">
                 <div className="flex gap-x-3 gap-y-1 flex-wrap">
                   {post.tags?.map((tag: string) => (
-                    <span key={tag} className="mono text-[11px] text-[var(--yh-muted)]">
+                    <Link
+                      key={tag}
+                      href={`/tag/${encodeURIComponent(tag)}`}
+                      className="mono text-[11px] inline-flex items-center min-h-[44px] text-[var(--yh-muted)] active:text-[var(--yh-accent)] transition-colors"
+                    >
                       #{tag}
-                    </span>
+                    </Link>
                   ))}
                 </div>
                 <button
@@ -365,7 +370,7 @@ export function MPost({
                 {zh ? t.copyright(post.author, new Date().getFullYear()) : t.copyrightEn(post.author, new Date().getFullYear())}
               </p>
             </article>
-            <TocDrawer headings={post.headings || []} />
+            {showTOC && <TocDrawer headings={post.headings || []} />}
           </div>
         </section>
 

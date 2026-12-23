@@ -32,6 +32,25 @@ import { FormField } from "@/components/ui/FormField"
 import { Toggle } from "@/components/ui/Toggle"
 import { Badge } from "@/components/ui/Badge"
 import { dict } from "@/lib/i18n"
+import { formatDisplayDate } from "@/lib/relative-time"
+
+/** 递归提取 Tiptap JSON 纯文本，准确统计真实字数（排除 JSON 键名噪音） */
+function extractPlainText(node: unknown): string {
+  if (!node) return ""
+  if (Array.isArray(node)) return node.map(extractPlainText).join("")
+  if (typeof node === "object") {
+    const n = node as { text?: unknown; content?: unknown }
+    let out = typeof n.text === "string" ? n.text : ""
+    if (Array.isArray(n.content)) out += n.content.map(extractPlainText).join("")
+    return out
+  }
+  return ""
+}
+
+function countTiptapChars(doc: unknown): number {
+  const plain = extractPlainText(doc)
+  return plain.replace(/\s+/g, "").length
+}
 
 const TiptapEditor = dynamic(
   () => import("@/components/editor/TiptapEditor").then((m) => ({ default: m.TiptapEditor })),
@@ -109,8 +128,8 @@ function PreviewPanel({
           </div>
           <div>
             <p className="text-[13px] font-medium text-[var(--yh-text)]">{post.author || "Yahajiang"}</p>
-            <p className="mono text-[11px] text-[var(--yh-muted)]">
-              {new Date().toLocaleDateString()} · {catLabel}
+            <p className="mono text-[11px] text-[var(--yh-muted)]" suppressHydrationWarning>
+              {formatDisplayDate(post.publishedAt || post.createdAt || null, tlang) || (tlang === "zh" ? "草稿预览" : "Draft Preview")} · {catLabel}
             </p>
           </div>
         </div>
@@ -170,7 +189,7 @@ export default function EditorClient({
     setSelectedVersion(null)
   }
 
-  const [wordCount, setWordCount] = useState(0)
+  const wordCount = useMemo(() => countTiptapChars(post.content), [post.content])
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [tagsError, setTagsError] = useState<string | null>(null)
@@ -185,15 +204,6 @@ export default function EditorClient({
     () => withSiteDefaults(pageConfig, parsePageConfig(siteSettings.defaultPageConfig)),
     [pageConfig, siteSettings.defaultPageConfig]
   )
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const text = JSON.stringify(post.content || "")
-      const cnt = text.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, "").length
-      setWordCount(cnt)
-    }, 600)
-    return () => clearTimeout(timer)
-  }, [post.content])
 
   useEffect(() => {
     const saved = localStorage.getItem("editor-split")
@@ -229,9 +239,9 @@ export default function EditorClient({
       if (!isDraftDirty(saved)) return
       setPost((prev: any) => ({ ...prev, ...saved, id: "new" }))
       setHasUnsaved(true)
-      toastRef.current(dict.zh.editorDraftRestored, "success")
+      toastRef.current(t.editorDraftRestored, "success")
     } catch {}
-  }, [isNew])
+  }, [isNew, t.editorDraftRestored])
 
   useEffect(() => {
     if (!isNew) return
@@ -256,9 +266,9 @@ export default function EditorClient({
     return () => window.removeEventListener("beforeunload", onBeforeUnload)
   }, [isNew, hasUnsaved])
 
-  const handleAutoSave = useCallback(async () => {
+  const handleAutoSave = useCallback(async (): Promise<boolean> => {
     const current = postRef.current
-    if (isNew) return
+    if (isNew) return false
     const tagsArr: string[] =
       typeof current.tags === "string"
         ? (current.tags as string)
@@ -269,19 +279,25 @@ export default function EditorClient({
         ? current.tags.map((tg: string) => String(tg).trim()).filter(Boolean)
         : []
     const payload: any = {
-      title: current.title,
-      titleZh: current.titleZh,
+      title: current.title || current.titleZh || "未命名",
+      titleZh: current.titleZh || current.title || "未命名",
       slug: current.slug || slugify(current.title || "") || undefined,
-      excerpt: current.excerpt,
-      excerptZh: current.excerptZh,
+      excerpt: current.excerpt ?? "",
+      excerptZh: current.excerptZh ?? current.excerpt ?? "",
       content: current.content,
-      categoryId: current.categoryId,
+      categoryId: current.categoryId || null,
       tags: tagsArr,
       pageConfig,
-      readTime: current.readTime,
-      author: current.author,
-      authorInitial: current.authorInitial,
-      featured: current.featured,
+      seoTitle: current.seoTitle || undefined,
+      seoDescription: current.seoDescription || undefined,
+      seoKeywords: Array.isArray(current.seoKeywords) ? current.seoKeywords : undefined,
+      canonicalUrl: current.canonicalUrl || undefined,
+      ogImage: current.ogImage || undefined,
+      noIndex: !!current.noIndex,
+      readTime: current.readTime || undefined,
+      author: current.author || undefined,
+      authorInitial: current.authorInitial || undefined,
+      featured: !!current.featured,
     }
     setSaveState("saving")
     try {
@@ -297,16 +313,23 @@ export default function EditorClient({
       setLastSaved(new Date())
       setAutosaveError("")
       setSaveState("saved")
+      return true
     } catch (e: any) {
       console.error("autosave failed:", e)
       setAutosaveError(e?.message || "unknown")
       setSaveState("error")
+      return false
     }
   }, [isNew, pageConfig])
 
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const didMountAutoSaveRef = useRef(false)
   useEffect(() => {
     if (isNew) return
+    if (!didMountAutoSaveRef.current) {
+      didMountAutoSaveRef.current = true
+      return
+    }
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current)
     autoSaveTimerRef.current = setTimeout(() => {
       snapVersion(post.id, post.content)
@@ -317,16 +340,21 @@ export default function EditorClient({
     }
   }, [post, isNew, handleAutoSave])
 
-  const handleTitleChange = useCallback((v: string) => {
-    setPost((prev: any) => {
-      const next: any = { ...prev, title: v, titleZh: v }
-      if (!prev.slug) {
-        const s = slugify(v)
-        if (s) next.slug = s
-      }
-      return next
-    })
-  }, [])
+  const handleTitleChange = useCallback(
+    (v: string) => {
+      setPost((prev: any) => {
+        const next: any = zh
+          ? { ...prev, titleZh: v, ...(isNew || !prev.title || prev.title === prev.titleZh ? { title: v } : {}) }
+          : { ...prev, title: v, ...(isNew || !prev.titleZh || prev.titleZh === prev.title ? { titleZh: v } : {}) }
+        if (!prev.slug) {
+          const s = slugify(v)
+          if (s) next.slug = s
+        }
+        return next
+      })
+    },
+    [zh, isNew]
+  )
 
   const handleSave = useCallback(
     async (status: string, silent = false) => {
@@ -351,20 +379,26 @@ export default function EditorClient({
         if (!silent) setSaving(true)
         try {
           const payload: any = {
-            title: current.title,
-            titleZh: current.titleZh,
+            title: current.title || current.titleZh || "未命名",
+            titleZh: current.titleZh || current.title || "未命名",
             slug: current.slug || slugify(current.title || "") || undefined,
-            excerpt: current.excerpt,
-            excerptZh: current.excerptZh,
+            excerpt: current.excerpt ?? "",
+            excerptZh: current.excerptZh ?? current.excerpt ?? "",
             content: current.content,
             status,
-            categoryId: current.categoryId,
+            categoryId: current.categoryId || null,
             tags: tagsArr,
             pageConfig,
-            featured: current.featured,
-            readTime: current.readTime,
-            author: current.author,
-            authorInitial: current.authorInitial,
+            seoTitle: current.seoTitle || undefined,
+            seoDescription: current.seoDescription || undefined,
+            seoKeywords: Array.isArray(current.seoKeywords) ? current.seoKeywords : undefined,
+            canonicalUrl: current.canonicalUrl || undefined,
+            ogImage: current.ogImage || undefined,
+            noIndex: !!current.noIndex,
+            featured: !!current.featured,
+            readTime: current.readTime || undefined,
+            author: current.author || undefined,
+            authorInitial: current.authorInitial || undefined,
           }
           const res = await fetch(`/api/posts/${current.id}`, {
             method: "PUT",
@@ -403,26 +437,26 @@ export default function EditorClient({
       }
       if (!silent) setSaving(true)
       const payload = {
-        title: current.title,
-        titleZh: current.titleZh,
-        slug: current.slug || slugify(current.title || "") || undefined,
-        excerpt: current.excerpt,
-        excerptZh: current.excerptZh,
+        title: (current.title || current.titleZh || "").trim(),
+        titleZh: (current.titleZh || current.title || "").trim(),
+        slug: current.slug || slugify(current.title || current.titleZh || "") || undefined,
+        excerpt: current.excerpt ?? "",
+        excerptZh: current.excerptZh ?? current.excerpt ?? "",
         content: current.content,
         status,
-        categoryId: current.categoryId,
+        categoryId: current.categoryId || null,
         tags: tagsArr,
         pageConfig,
-        seoTitle: current.seoTitle,
-        seoDescription: current.seoDescription,
-        seoKeywords: current.seoKeywords,
-        canonicalUrl: current.canonicalUrl,
-        ogImage: current.ogImage,
-        noIndex: current.noIndex,
-        featured: current.featured,
-        readTime: current.readTime,
-        author: current.author,
-        authorInitial: current.authorInitial,
+        seoTitle: current.seoTitle || undefined,
+        seoDescription: current.seoDescription || undefined,
+        seoKeywords: Array.isArray(current.seoKeywords) ? current.seoKeywords : undefined,
+        canonicalUrl: current.canonicalUrl || undefined,
+        ogImage: current.ogImage || undefined,
+        noIndex: !!current.noIndex,
+        featured: !!current.featured,
+        readTime: current.readTime || undefined,
+        author: current.author || undefined,
+        authorInitial: current.authorInitial || undefined,
       }
       try {
         let res: Response
@@ -475,8 +509,9 @@ export default function EditorClient({
         if (isNew) {
           void handleSave(postRef.current.status || "draft")
         } else {
-          void handleAutoSave().then(() => {
-            toastRef.current(t.dashSaved, "success")
+          void handleAutoSave().then((ok) => {
+            if (ok) toastRef.current(t.dashSaved, "success")
+            else toastRef.current(t.editorAutosaveFailed, "error")
           })
         }
       }
@@ -547,28 +582,31 @@ export default function EditorClient({
         </Link>
         <div className="w-px h-4 bg-[var(--dash-border)] shrink-0" />
         <input
-          value={post.title || ""}
+          value={(zh ? post.titleZh || post.title : post.title) || ""}
           onChange={(e) => handleTitleChange(e.target.value)}
           placeholder={t.dashTitlePh}
           className="flex-1 min-w-[140px] max-w-[540px] bg-transparent border-0 px-1 py-1 serif text-[17px] font-semibold text-[var(--dash-text)] placeholder:text-[var(--dash-muted)]/60 focus:outline-none truncate"
         />
         <Badge tone={scheduledFuture ? "info" : post.status === "published" ? "ok" : "warn"}>
-          {scheduledFuture
-            ? `${t.dashScheduledPrefix} ${new Date(post.publishedAt).toLocaleString(zh ? "zh-CN" : "en-US", {
-                month: "short",
-                day: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}`
-            : post.status === "published"
-            ? t.editorPublished
-            : t.editorDraftBadge}
+          <span suppressHydrationWarning>
+            {scheduledFuture
+              ? `${t.dashScheduledPrefix} ${new Date(post.publishedAt).toLocaleString(zh ? "zh-CN" : "en-US", {
+                  month: "short",
+                  day: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  timeZone: "Asia/Shanghai",
+                })}`
+              : post.status === "published"
+              ? t.editorPublished
+              : t.editorDraftBadge}
+          </span>
         </Badge>
 
         <div className="flex-1" />
 
         {/* 三态阅读/写作视图切换 */}
-        <div className="hidden xl:flex items-center border border-[var(--dash-border)] bg-[var(--dash-card)]/60 shrink-0">
+        <div className="hidden lg:flex items-center border border-[var(--dash-border)] bg-[var(--dash-card)]/60 shrink-0">
           {([
             ["write", zh ? "写作" : "Write", Pencil],
             ["split", zh ? "分栏" : "Split", Columns2],
@@ -724,7 +762,7 @@ export default function EditorClient({
                 className="font-mono text-xs h-9"
               />
             </FormField>
-            <FormField label={t.formCategory} required error={categoryError} className="w-[130px] shrink-0">
+            <FormField label={t.formCategory} error={categoryError} className="w-[130px] shrink-0">
               <DropdownSelect
                 value={post.categoryId || ""}
                 onChange={(v) => setPost({ ...post, categoryId: v || null })}
@@ -747,10 +785,17 @@ export default function EditorClient({
                 className="h-9"
               />
             </FormField>
-            <FormField label={t.formExcerpt} required className="flex-[2] min-w-[220px]">
+            <FormField label={t.formExcerpt} className="flex-[2] min-w-[220px]">
               <Input
-                value={post.excerpt || ""}
-                onChange={(e) => setPost({ ...post, excerpt: e.target.value, excerptZh: e.target.value })}
+                value={(zh ? post.excerptZh || post.excerpt : post.excerpt) || ""}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setPost((prev: any) =>
+                    zh
+                      ? { ...prev, excerptZh: v, ...(isNew || !prev.excerpt || prev.excerpt === prev.excerptZh ? { excerpt: v } : {}) }
+                      : { ...prev, excerpt: v, ...(isNew || !prev.excerptZh || prev.excerptZh === prev.excerpt ? { excerptZh: v } : {}) }
+                  )
+                }}
                 placeholder={t.dashExcerptPh}
                 className="h-9"
               />
@@ -895,7 +940,7 @@ export default function EditorClient({
                         <span className="text-[11px] text-[var(--dash-muted)]">
                           {i === 0
                             ? t.editorLatest
-                            : t.editorMinAgo(Math.max(1, Math.round((versions[i - 1].at - v.at) / 60000)))}
+                            : t.editorMinAgo(Math.max(1, Math.round((Date.now() - v.at) / 60000)))}
                         </span>
                         <button
                           type="button"

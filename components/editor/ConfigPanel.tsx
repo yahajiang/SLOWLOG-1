@@ -4,6 +4,16 @@ import type { PageConfig } from "@/lib/page-config"
 import { useLang } from "@/lib/lang-context"
 import { Toggle } from "@/components/ui/Toggle"
 
+function toHexInput(val: string | undefined, fallback: string): string {
+  if (!val) return fallback
+  const s = val.trim()
+  if (/^#[0-9a-fA-F]{6}$/.test(s)) return s
+  if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+    return "#" + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]
+  }
+  return fallback
+}
+
 export function ConfigPanel({
   value,
   onChange,
@@ -113,12 +123,12 @@ export function ConfigPanel({
             <div className="flex items-center gap-2 border border-[var(--dash-border)] px-2 py-1.5 bg-[var(--dash-bg)]/60">
               <input
                 type="color"
-                value={value.primaryColor || "#4a6fb5"}
+                value={toHexInput(value.primaryColor, "#4a6fb5")}
                 onChange={(e) => set({ primaryColor: e.target.value })}
-                className="w-6 h-6 border-0 bg-transparent cursor-pointer p-0"
+                className="w-6 h-6 border-0 bg-transparent cursor-pointer p-0 shrink-0"
               />
               <span className="mono text-[11px] text-[var(--dash-muted)] truncate">
-                {value.primaryColor || "default"}
+                {toHexInput(value.primaryColor, "#4a6fb5")}
               </span>
             </div>
           </div>
@@ -127,12 +137,12 @@ export function ConfigPanel({
             <div className="flex items-center gap-2 border border-[var(--dash-border)] px-2 py-1.5 bg-[var(--dash-bg)]/60">
               <input
                 type="color"
-                value={value.backgroundColor || "#fefdfa"}
+                value={toHexInput(value.backgroundColor, "#fefdfa")}
                 onChange={(e) => set({ backgroundColor: e.target.value })}
-                className="w-6 h-6 border-0 bg-transparent cursor-pointer p-0"
+                className="w-6 h-6 border-0 bg-transparent cursor-pointer p-0 shrink-0"
               />
               <span className="mono text-[11px] text-[var(--dash-muted)] truncate">
-                {value.backgroundColor || "default"}
+                {toHexInput(value.backgroundColor, "#fefdfa")}
               </span>
             </div>
           </div>

@@ -50,45 +50,48 @@ const tiptapDoc = z
     }
   }, "正文内容过大（上限约 1MB）");
 
+const optionalNullableStr = (max: number) => z.string().max(max).nullable().optional();
+const optionalNullableTrimmedStr = (max: number) => z.string().trim().max(max).nullable().optional();
+
 export const postCreateSchema = z.object({
   title: z.string().trim().min(1, "标题必填").max(200),
-  titleZh: z.string().trim().max(200).optional(),
-  slug: slugField.optional(),
-  excerpt: z.string().max(2000).optional(),
-  excerptZh: z.string().max(2000).optional(),
-  content: tiptapDoc.optional(),
+  titleZh: optionalNullableTrimmedStr(200),
+  slug: z.union([slugField, z.literal("")]).nullable().optional(),
+  excerpt: optionalNullableStr(2000),
+  excerptZh: optionalNullableStr(2000),
+  content: tiptapDoc.nullable().optional(),
   status: z.enum(["draft", "published"]).optional(),
-  categoryId: z.string().min(1).optional(),
+  categoryId: z.string().min(1).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(30)).max(20, "标签最多 20 个").optional(),
-  pageConfig: pageConfigSchema.optional(),
-  seoTitle: z.string().max(120).optional(),
-  seoDescription: z.string().max(300).optional(),
-  seoKeywords: z.array(z.string().trim().min(1).max(30)).max(15).optional(),
-  readTime: z.string().max(30).optional(),
-  author: z.string().max(60).optional(),
-  authorInitial: z.string().max(4).optional(),
+  pageConfig: pageConfigSchema.nullable().optional(),
+  seoTitle: optionalNullableStr(120),
+  seoTitleZh: optionalNullableStr(120),
+  seoDescription: optionalNullableStr(300),
+  seoDescriptionZh: optionalNullableStr(300),
+  seoKeywords: z.array(z.string().trim().min(1).max(30)).max(15).nullable().optional(),
+  ogImage: optionalNullableStr(500),
+  canonicalUrl: optionalNullableStr(500),
+  noIndex: z.boolean().optional(),
+  readTime: optionalNullableStr(30),
+  author: optionalNullableStr(60),
+  authorInitial: optionalNullableStr(4),
   featured: z.boolean().optional(),
-  publishedAt: z.string().max(40).optional(),
+  publishedAt: optionalNullableStr(40),
 });
 
 export const postUpdateSchema = postCreateSchema
   .extend({
-    summary: z.string().max(2000).optional(),
-    seoTitleZh: z.string().max(120).optional(),
-    seoDescriptionZh: z.string().max(300).optional(),
-    noIndex: z.boolean().optional(),
-    ogImage: z.string().max(500).optional(),
-    canonicalUrl: z.string().max(500).optional(),
+    summary: optionalNullableStr(2000),
   })
   .partial();
 
 export const categoryCreateSchema = z.object({
   name: z.string().trim().min(1, "名称必填").max(60),
-  nameZh: z.string().trim().max(60).optional(),
+  nameZh: optionalNullableTrimmedStr(60),
   slug: slugField,
-  description: z.string().max(300).optional(),
-  descriptionZh: z.string().max(300).optional(),
-  coverImageUrl: z.string().max(500).optional(),
+  description: optionalNullableStr(300),
+  descriptionZh: optionalNullableStr(300),
+  coverImageUrl: optionalNullableStr(500),
 });
 
 export const categoryUpdateSchema = categoryCreateSchema.partial();
@@ -148,7 +151,7 @@ export const changePasswordSchema = z
     confirmPassword: z.string().optional(),
     name: z.string().trim().max(60).optional(),
   })
-  .refine((d) => !d.password || !d.confirmPassword || d.confirmPassword === d.password, {
+  .refine((d) => !d.password || d.confirmPassword === d.password, {
     message: "两次输入的密码不一致",
     path: ["confirmPassword"],
   })

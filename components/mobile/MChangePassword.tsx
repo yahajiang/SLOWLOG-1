@@ -26,15 +26,20 @@ export function MChangePassword() {
     e.preventDefault()
     setError("")
 
-    if (!currentPassword.trim() || !newEmail.trim() || !newPassword.trim() || !newName.trim()) {
+    const trimmedEmail = newEmail.trim()
+    const trimmedPwd = newPassword.trim()
+    const trimmedConfirm = confirmPassword.trim()
+    const trimmedName = newName.trim()
+
+    if (!currentPassword.trim() || !trimmedEmail || !trimmedPwd || !trimmedName) {
       setError(zh ? "请填写所有字段" : "Please fill in all fields")
       return
     }
-    if (newPassword.length < 8) {
+    if (trimmedPwd.length < 8) {
       setError(zh ? "密码至少 8 位" : "Password must be at least 8 characters")
       return
     }
-    if (newPassword !== confirmPassword) {
+    if (trimmedPwd !== trimmedConfirm) {
       setError(zh ? "两次密码不一致" : "Passwords do not match")
       return
     }
@@ -46,9 +51,10 @@ export function MChangePassword() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           currentPassword,
-          email: newEmail.trim(),
-          password: newPassword.trim(),
-          name: newName.trim(),
+          email: trimmedEmail,
+          password: trimmedPwd,
+          confirmPassword: trimmedConfirm,
+          name: trimmedName,
         }),
       })
       const data = await res.json()
@@ -80,14 +86,14 @@ export function MChangePassword() {
             <span className="serif text-xl font-semibold">慢日志</span>
           </Link>
           <p className="mono text-[10px] tracking-[0.2em] uppercase text-[var(--yh-muted)] mt-2">
-            {zh ? "更新默认账户" : "Update Default Account"}
+            {zh ? "修改账号与密码" : "Update Account & Password"}
           </p>
         </div>
 
         <div className="mb-4 text-[13px] leading-relaxed text-[var(--yh-text)] glass-card border border-l-2 border-l-[var(--yh-accent)] px-4 py-3">
           {zh
-            ? "检测到您使用的是默认账户，请修改邮箱、密码和名称后继续使用。"
-            : "You are using the default account. Update your email, password, and display name to continue."}
+            ? "请验证当前密码，并设置新的登录邮箱、密码和显示名称。"
+            : "Verify your current password and set your new email, password, and display name."}
         </div>
 
         <div className="glass-surface border p-6">

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/lib/auth"
+import { sessionIsAdmin } from "@/lib/app-auth"
 
 // 健康检查（v0.3 P0-5）：DB 真实探测 + Blob 配置检查。
 // 200 = 全部正常；503 = 有组件降级（DB 不可达等）。
@@ -28,7 +29,8 @@ export async function GET() {
 
   let isAdmin = false
   try {
-    isAdmin = !!(await auth())
+    const session = await auth()
+    isAdmin = !!session && sessionIsAdmin(session)
   } catch {
     // 健康检查不应因鉴权层自身异常而失败
   }

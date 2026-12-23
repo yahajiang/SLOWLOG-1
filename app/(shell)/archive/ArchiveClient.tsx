@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SiteBrand } from "@/components/SiteBrand";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, Search } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { EmptyState } from "@/components/EmptyState";
@@ -36,6 +36,9 @@ export default function ArchiveClient({
 }) {
   const { t, lang } = useLang();
   const router = useRouter();
+  const pathname = usePathname();
+  const prefix = pathname.startsWith("/t") ? "/t" : "";
+  const archiveBase = `${prefix}/archive`;
   const [q, setQ] = useState(initialQ);
   const [armed, setArmed] = useState(false);
   const [grow, setGrow] = useState(0);
@@ -49,10 +52,10 @@ export default function ArchiveClient({
       if (qs) params.set("q", qs);
       if (category) params.set("category", category);
       const query = params.toString();
-      router.replace(query ? `/archive?${query}` : "/archive", { scroll: false });
+      router.replace(query ? `${archiveBase}?${query}` : archiveBase, { scroll: false });
     }, 320);
     return () => clearTimeout(id);
-  }, [q, initialQ, category, router]);
+  }, [q, initialQ, category, router, archiveBase]);
 
   const filteredYears = filterYearsByQuery(years, q);
   const matchedCount = q.trim() === initialQ.trim() && filteredYears.length > 0 ? total : countYears(filteredYears);
@@ -112,7 +115,7 @@ export default function ArchiveClient({
             <LanguageSwitcher ghost />
             <span aria-hidden className="w-px h-4 bg-[var(--yh-border)]/80 mx-1" />
             <Link
-              href="/"
+              href={prefix || "/"}
               className="mono inline-flex items-center gap-1.5 whitespace-nowrap min-h-[48px] px-2 text-[11px] tracking-[0.14em] uppercase text-[var(--yh-muted)] hover:text-[var(--yh-text)] transition-colors"
               aria-label={t.backToHome}
             >
@@ -141,7 +144,7 @@ export default function ArchiveClient({
                 type="button"
                 onClick={() => {
                   setQ("");
-                  router.replace("/archive", { scroll: false });
+                  router.replace(archiveBase, { scroll: false });
                 }}
                 className="ml-3 underline underline-offset-4 hover:text-[var(--yh-text)] transition-colors"
               >
@@ -190,7 +193,7 @@ export default function ArchiveClient({
                     return (
                       <Link
                         key={p.id}
-                        href={`/posts/${p.id}`}
+                        href={`${prefix}/posts/${p.id}`}
                         className="tl-item group relative flex items-center gap-4 min-h-[48px] py-2.5"
                         style={{ transitionDelay: `${(i % 8) * 45}ms` }}
                       >
@@ -223,7 +226,7 @@ export default function ArchiveClient({
                     type="button"
                     onClick={() => {
                       setQ("");
-                      router.replace(category ? `/archive?category=${encodeURIComponent(category)}` : "/archive", { scroll: false });
+                      router.replace(category ? `${archiveBase}?category=${encodeURIComponent(category)}` : archiveBase, { scroll: false });
                     }}
                     className="min-h-[48px] px-4 mono text-xs tracking-[0.14em] uppercase text-[var(--yh-muted)] underline underline-offset-4 hover:text-[var(--yh-text)] active:opacity-70 transition-colors"
                   >
@@ -245,7 +248,7 @@ export default function ArchiveClient({
               if (category) params.set("category", category);
               params.set("page", String(p));
               const qs = params.toString();
-              return `/archive${qs ? `?${qs}` : ""}`;
+              return `${archiveBase}${qs ? `?${qs}` : ""}`;
             }}
             className="mt-2 mb-12"
           />

@@ -21,7 +21,7 @@ export default function DashboardError({
         {/* 断线 + 歪印：与主站错误页同语言 */}
         <div className="flex items-center gap-3 w-full max-w-[220px] mb-5" aria-hidden>
           <span className="flex-1 h-px bg-[var(--dash-border)]" />
-          <span className="w-[6px] h-[6px] rotate-45 border border-[#C2543A]" style={{ backgroundColor: "rgba(194,84,58,0.18)" }} />
+          <span className="w-[6px] h-[6px] rotate-45 border border-[var(--dash-danger)] bg-[var(--dash-danger-soft)]" />
           <span className="flex-1 h-px bg-[var(--dash-border)]" />
         </div>
         <span

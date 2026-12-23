@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
 import { Plus, X } from "lucide-react"
 import { useToast } from "@/components/ui/Toast"
 import { DropdownSelect } from "@/components/ui/DropdownSelect"
@@ -45,7 +46,9 @@ function Full({ children }: { children: React.ReactNode }) {
 type SocialLink = { name: string; url: string }
 
 export function SettingsForm() {
+  const router = useRouter()
   const [form, setForm] = useState<any>(null)
+  const [postsPerPageInput, setPostsPerPageInput] = useState("10")
   const [saving, setSaving] = useState(false)
   const [loadErr, setLoadErr] = useState<string | null>(null)
   const { toast } = useToast()
@@ -55,6 +58,7 @@ export function SettingsForm() {
   const load = async () => {
     const r = await loadObject("/api/settings")
     setForm(r.data)
+    if (r.data?.postsPerPage != null) setPostsPerPageInput(String(r.data.postsPerPage))
     setLoadErr(r.error)
   }
   useEffect(() => {
@@ -73,14 +77,20 @@ export function SettingsForm() {
 
   const save = async () => {
     setSaving(true)
+    const parsedPerPage = Math.min(100, Math.max(1, parseInt(postsPerPageInput, 10) || 10))
+    setPostsPerPageInput(String(parsedPerPage))
+    const payload = { ...form, postsPerPage: parsedPerPage }
+    setForm(payload)
     const r = await fetch("/api/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify(payload),
     })
     setSaving(false)
-    if (r.ok) toast(zh ? "设置已保存" : "Settings saved", "success")
-    else {
+    if (r.ok) {
+      toast(zh ? "设置已保存" : "Settings saved", "success")
+      router.refresh()
+    } else {
       const j = await r.json().catch(() => ({}))
       toast(j.error || (zh ? "保存失败" : "Save failed"), "error")
     }
@@ -224,8 +234,13 @@ export function SettingsForm() {
               type="number"
               min={1}
               max={100}
-              value={form.postsPerPage || 10}
-              onChange={(e) => setForm({ ...form, postsPerPage: parseInt(e.target.value) || 10 })}
+              value={postsPerPageInput}
+              onChange={(e) => setPostsPerPageInput(e.target.value)}
+              onBlur={() => {
+                const n = Math.min(100, Math.max(1, parseInt(postsPerPageInput, 10) || 10))
+                setPostsPerPageInput(String(n))
+                setForm({ ...form, postsPerPage: n })
+              }}
               className={`${input} tabular-nums`}
             />
           </div>

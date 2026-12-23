@@ -46,7 +46,7 @@ export function Pagination({
   const disabled = "border-[var(--yh-border)] text-[var(--yh-border)] pointer-events-none";
 
   return (
-    <nav className={`flex items-center justify-center gap-2 ${className}`} aria-label="pagination">
+    <nav className={`flex flex-wrap items-center justify-center gap-2 ${className}`} aria-label="pagination">
       {page > 1 ? (
         <Link href={hrefFor(page - 1)} rel="prev" className={`${base} ${idle}`}>
           {t.pagePrev}

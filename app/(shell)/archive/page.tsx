@@ -20,10 +20,11 @@ export const metadata = {
 export default async function ArchivePage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; q?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; category?: string }>;
 }) {
   const sp = await searchParams;
   const q = (sp.q || "").trim();
+  const category = (sp.category || "").trim();
   const requested = Math.max(1, Number(sp.page) || 1);
 
   const settings = await getSettings();
@@ -31,7 +32,7 @@ export default async function ArchivePage({
   const pageSize = Math.min(settings.postsPerPage || FRONT_PAGE_SIZE_MAX, FRONT_PAGE_SIZE_MAX);
 
   const [pageData, stats] = await Promise.all([
-    getPostsPage({ page: requested, pageSize, q }),
+    getPostsPage({ page: requested, pageSize, q, category }),
     getArchiveStats(),
   ]);
 
@@ -44,7 +45,7 @@ export default async function ArchivePage({
   );
   const byYear = new Map<number, typeof sorted>();
   for (const p of sorted) {
-    const y = new Date((p as any).publishedAt || (p as any).createdAt).getFullYear();
+    const y = new Date(new Date((p as any).publishedAt || (p as any).createdAt).getTime() + 8 * 3600_000).getUTCFullYear();
     if (!byYear.has(y)) byYear.set(y, []);
     byYear.get(y)!.push(p);
   }
@@ -59,6 +60,7 @@ export default async function ArchivePage({
         page={pageData.page}
         totalPages={pageData.totalPages}
         initialQ={q}
+        category={category}
       />
     </div>
   );

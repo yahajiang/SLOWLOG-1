@@ -47,7 +47,8 @@ export function RouteProgress() {
       try {
         const url = new URL(anchor.href, window.location.origin)
         if (url.origin !== window.location.origin) return
-        if (url.pathname === window.location.pathname && url.search === window.location.search) return
+        // 仅跨路径跳转时触发进度条；同路径查询串翻页（?page=2）交由页面即时更新，避免卡在 76%
+        if (url.pathname === window.location.pathname) return
       } catch {
         return
       }

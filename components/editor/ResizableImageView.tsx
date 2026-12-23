@@ -1,13 +1,19 @@
 ﻿"use client"
 import { NodeViewWrapper } from "@tiptap/react"
 import React, { useRef, useState, useCallback, useEffect } from "react"
+import { useLang } from "@/lib/lang-context"
 
 export function ResizableImageView({ node, updateAttributes, selected }: any) {
+  const { lang } = useLang()
+  const zh = lang === "zh"
   const { src, alt, title, width } = node.attrs
   const [resizing, setResizing] = useState(false)
   const imgRef = useRef<HTMLImageElement>(null)
   const startRef = useRef({ x: 0, w: 0 })
   const containerRef = useRef<HTMLDivElement>(null)
+  const cleanupResizeRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => () => cleanupResizeRef.current?.(), [])
 
   const handleResize = useCallback((e: React.PointerEvent) => {
     e.preventDefault()
@@ -39,12 +45,12 @@ export function ResizableImageView({ node, updateAttributes, selected }: any) {
       setResizing(false)
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerup", onUp)
+      cleanupResizeRef.current = null
     }
+    cleanupResizeRef.current?.()
     window.addEventListener("pointermove", onMove)
     window.addEventListener("pointerup", onUp)
-    // P3-10：兜底清理。旧实现只在 pointerup 中移除监听——若拖拽过程中组件被卸载
-    // （切换文章 / 关闭配置面板），这两个 window 监听会永久残留并持续触发 updateAttributes。
-    return () => {
+    cleanupResizeRef.current = () => {
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerup", onUp)
     }
@@ -83,7 +89,7 @@ export function ResizableImageView({ node, updateAttributes, selected }: any) {
             onClick={(e) => { e.stopPropagation(); updateAttributes({ width: null }) }}
             className="px-2 py-0.5 text-[11px] rounded-none border bg-[var(--dash-card)]/80 border-[var(--dash-border)] text-[var(--dash-text)] hover:bg-[var(--dash-card)] min-h-[36px] inline-flex items-center"
           >
-            自适应
+            {zh ? "自适应" : "Auto"}
           </button>
         </div>
 
@@ -101,7 +107,7 @@ export function ResizableImageView({ node, updateAttributes, selected }: any) {
 
         {/* 宽度标签 */}
         <div className={`absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-[var(--dash-text)] text-[var(--dash-bg)] text-[10px] rounded-none whitespace-nowrap transition-opacity ${selected ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
-          {width || "自适应"}
+          {width || (zh ? "自适应" : "Auto")}
         </div>
 
         {/* 右下角拖拽手柄 */}

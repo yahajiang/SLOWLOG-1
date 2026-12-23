@@ -37,7 +37,7 @@ export type ScrollSpyResult = {
  */
 export function useScrollSpy(
   headings: { id: string; text: string }[],
-  { offsetPx = 72 }: { offsetPx?: number } = {},
+  { offsetPx = 72, enabled = true }: { offsetPx?: number; enabled?: boolean } = {},
 ): ScrollSpyResult {
   const [activeId, setActiveId] = useState("")
   const [activeIdx, setActiveIdx] = useState(0)
@@ -55,17 +55,19 @@ export function useScrollSpy(
 
   // ── 滚动侦测 ──────────────────────────────────────────────
   useEffect(() => {
-    if (headings.length === 0) return
+    if (!enabled || headings.length === 0) return
 
     let raf = 0
     let mo: MutationObserver | null = null
+    const idToIdx = new Map(headings.map((h, i) => [h.id, i]))
 
-    /** 每次 sync 重新查询 heading DOM，避免闭包缓存过期 */
+    /** 每次 sync 重新查询 heading DOM，按实际 id 精准对齐（支持 H1–H4 与嵌套标题） */
     function queryEls(): HTMLElement[] {
       const scope = document.querySelector("article") || document.querySelector(".prose")
-      return scope
-        ? Array.from(scope.querySelectorAll<HTMLElement>("h2[id], h3[id]")).slice(0, headings.length)
-        : []
+      if (!scope) return []
+      const all = Array.from(scope.querySelectorAll<HTMLElement>("h1[id], h2[id], h3[id], h4[id]"))
+      const matched = all.filter((el) => idToIdx.has(el.id))
+      return matched.length ? matched : all.slice(0, headings.length)
     }
 
     function stopWatching() {
@@ -124,16 +126,18 @@ export function useScrollSpy(
       const line = window.scrollY + lineY
 
       // ── 当前节判定 ──
-      let curIdx = 0
+      let curElIdx = 0
       for (let i = 0; i < n; i++) {
         const rect = els[i].getBoundingClientRect()
-        if (rect.top <= lineY) curIdx = i
+        if (rect.top <= lineY) curElIdx = i
       }
-      curIdx = Math.min(curIdx, n - 1)
+      curElIdx = Math.min(curElIdx, n - 1)
+      const matchedId = els[curElIdx]?.id || headings[curElIdx]?.id || ""
+      const headingIdx = idToIdx.get(matchedId) ?? Math.min(curElIdx, headings.length - 1)
 
-      const id = headings[curIdx]?.id || ""
-      setActiveId((prev) => (prev === id ? prev : id))
-      setActiveIdx((prev) => (prev === curIdx ? prev : curIdx))
+      setActiveId((prev) => (prev === matchedId ? prev : matchedId))
+      setActiveIdx((prev) => (prev === headingIdx ? prev : headingIdx))
+      const curIdx = curElIdx
 
       // ── heading 进度（0→1）──
       // 与 curIdx 用同一条判据线，保证「蓝轨 / 百分比」与「高亮落在哪一节」永远同步
@@ -219,7 +223,7 @@ export function useScrollSpy(
       window.removeEventListener("scroll", onScroll)
       window.removeEventListener("resize", onScroll)
     }
-  }, [headings, offsetPx])
+  }, [headings, offsetPx, enabled])
 
   // ── 点击跳转 ──────────────────────────────────────────────
   const scrollToHeading = useCallback(

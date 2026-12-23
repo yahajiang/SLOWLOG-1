@@ -1,6 +1,6 @@
 "use client"
 import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { signOut } from "next-auth/react"
 import { Eye, EyeOff } from "lucide-react"
 import { useToast } from "@/components/ui/Toast"
@@ -15,6 +15,7 @@ export function AccountCard() {
   const zh = lang === "zh"
   const { toast } = useToast()
   const router = useRouter()
+  const pathname = usePathname()
   const [initialEmail, setInitialEmail] = useState("")
   const [initialName, setInitialName] = useState("")
   const [currentPassword, setCurrentPassword] = useState("")
@@ -90,14 +91,16 @@ export function AccountCard() {
         setSaving(false)
         return
       }
-      toast(t.acctSaved, "success")
       if (d.requiresRelogin !== false) {
+        toast(t.acctSaved, "success")
         await signOut({ redirect: false })
-        router.push("/login?changed=1")
+        router.push(pathname.startsWith("/m") ? "/m/login?changed=1" : "/login?changed=1")
       } else {
+        toast(zh ? "账号资料已更新" : "Account profile updated", "success")
         setInitialName(d.name || trimmedName)
         setCurrentPassword("")
         setSaving(false)
+        router.refresh()
       }
     } catch {
       setError(zh ? "网络错误" : "Network error")

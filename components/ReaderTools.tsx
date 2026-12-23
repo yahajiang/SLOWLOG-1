@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { Bookmark, Maximize2, Minimize2, Type } from "lucide-react"
 import { useLang } from "@/lib/lang-context"
 import { useToast } from "@/components/ui/Toast"
@@ -53,7 +54,21 @@ export function ReaderTools({
   const { toast } = useToast()
   const [saved, setSaved] = useState(false)
   const [open, setOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  const [pos, setPos] = useState<{ top: number; right: number }>({ top: 64, right: 16 })
   const wrapRef = useRef<HTMLDivElement>(null)
+  const btnRef = useRef<HTMLButtonElement>(null)
+  const popRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => setMounted(true), [])
+
+  const updatePos = useCallback(() => {
+    const rect = btnRef.current?.getBoundingClientRect()
+    if (!rect) return
+    const right = compact ? 12 : Math.max(12, Math.round(window.innerWidth - rect.right))
+    const top = Math.round(rect.bottom + 8)
+    setPos({ top, right })
+  }, [compact])
 
   useEffect(() => {
     const sync = () => {
@@ -93,19 +108,25 @@ export function ReaderTools({
 
   useEffect(() => {
     if (!open) return
+    updatePos()
     const onDoc = (e: MouseEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false)
+      const target = e.target as Node
+      if (!wrapRef.current?.contains(target) && !popRef.current?.contains(target)) setOpen(false)
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false)
     }
+    window.addEventListener("resize", updatePos, { passive: true })
+    window.addEventListener("scroll", updatePos, { passive: true })
     document.addEventListener("mousedown", onDoc)
     document.addEventListener("keydown", onKey)
     return () => {
+      window.removeEventListener("resize", updatePos)
+      window.removeEventListener("scroll", updatePos)
       document.removeEventListener("mousedown", onDoc)
       document.removeEventListener("keydown", onKey)
     }
-  }, [open])
+  }, [open, updatePos])
 
   const handleBookmark = () => {
     const next = toggleBookmark({
@@ -162,8 +183,12 @@ export function ReaderTools({
 
       {/* Aa 排印偏好浮层触发器 */}
       <button
+        ref={btnRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!open) updatePos()
+          setOpen((v) => !v)
+        }}
         aria-expanded={open}
         aria-label={zh ? "阅读排印设置" : "Reading preferences"}
         title={zh ? "阅读排印设置" : "Reading preferences"}
@@ -177,11 +202,13 @@ export function ReaderTools({
         )}
       </button>
 
-      {open && (
+      {mounted && open && createPortal(
         <div
+          ref={popRef}
           role="dialog"
           aria-label={zh ? "阅读排印设置" : "Reading preferences"}
-          className="absolute right-0 top-full mt-2 w-[268px] glass-dialog border p-4 z-50 panel-in space-y-4"
+          style={{ top: pos.top, right: pos.right }}
+          className="fixed w-[min(268px,calc(100vw-24px))] glass-dialog border p-4 z-[90] panel-in space-y-4"
         >
           <div className="flex items-center justify-between">
             <span className="mono text-[10px] tracking-[0.18em] uppercase text-[var(--yh-muted)]">
@@ -260,7 +287,8 @@ export function ReaderTools({
               </button>
             </div>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

@@ -18,7 +18,11 @@ export function ThemeToggle({ size = "md", variant = "icon" }: ThemeToggleProps)
   const { t, lang } = useLang();
 
   useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"));
+    const sync = () => setDark(document.documentElement.classList.contains("dark"));
+    sync();
+    const mo = new MutationObserver(sync);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => mo.disconnect();
   }, []);
 
   function toggle() {

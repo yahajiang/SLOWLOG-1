@@ -4,11 +4,21 @@
 // 桌面/平板的时间线走「服务端已过滤 + 本模块即时收窄」（消掉 320ms 防抖的回车等待）；
 // 移动版一次载入全部文章，只用本模块。
 
+const CAT_ZH_FALLBACK: Record<string, string> = {
+  Design: "设计",
+  Build: "开发",
+  Lab: "实验",
+  Found: "发现",
+  Log: "记录",
+}
+
 export function postMatchesQuery(p: any, q: string): boolean {
   const needle = q.trim().toLowerCase()
   if (!needle) return true
-  // title / excerpt / category 都可能缺失，统一兜底空串，避免 .toLowerCase() 抛错白屏（P2-13 同口径）
-  const hay = [p?.title, p?.titleZh, p?.excerpt, p?.excerptZh, p?.category?.name ?? p?.category]
+  const catName = typeof p?.category === "string" ? p.category : p?.category?.name ?? p?.categoryName ?? ""
+  const catZh = p?.categoryNameZh ?? p?.category?.nameZh ?? CAT_ZH_FALLBACK[catName] ?? ""
+  // title / excerpt / category（中英双语）统一兜底空串，避免 .toLowerCase() 抛错白屏（P2-13 同口径）
+  const hay = [p?.title, p?.titleZh, p?.excerpt, p?.excerptZh, catName, catZh]
   return hay.some((v) => typeof v === "string" && v.toLowerCase().includes(needle))
 }
 

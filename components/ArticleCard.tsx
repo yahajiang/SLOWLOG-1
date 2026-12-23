@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { ArticleArt } from "./ArticleArt"
 import { Reveal } from "./Reveal"
 import type { Post } from "@/lib/types"
@@ -18,13 +19,15 @@ export function ArticleCard({
   readProgress?: number
 }) {
   const { t, lang } = useLang()
+  const pathname = usePathname()
+  const prefix = pathname.startsWith("/t") ? "/t" : ""
   const relative = useRelativeTime(post.createdAt || post.date, lang)
   const hasProgress = typeof readProgress === "number" && readProgress >= 5 && readProgress < 95
 
   return (
     <Reveal delay={Math.min(index, 8) * 45} className="h-full">
       <Link
-        href={`/posts/${post.id}`}
+        href={`${prefix}/posts/${post.id}`}
         className="group text-left w-full h-full flex flex-col rounded-none"
       >
         <div className="relative overflow-hidden aspect-[16/9] border border-[var(--yh-border)]/75 group-hover:border-[var(--yh-muted)]/80 transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)]">

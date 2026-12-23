@@ -11,7 +11,8 @@ export interface Post {
   titleZh: string;
   excerpt: string;
   excerptZh: string;
-  category: ContentCategory;
+  category: ContentCategory | (string & {});
+  categoryNameZh?: string | null;
   author: string;
   authorInitial: string;
   date: string;

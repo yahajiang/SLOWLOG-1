@@ -58,8 +58,6 @@ export default function NotesPage() {
       return
     }
     setSending(true)
-    setNotes((prev) => [{ id: `local-${Date.now()}`, content: text, contentZh: text, createdAt: new Date().toISOString() }, ...prev])
-    setInput("")
     const r = await fetch("/api/thoughts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -67,19 +65,30 @@ export default function NotesPage() {
       cache: "no-store",
     })
     setSending(false)
-    if (!r.ok) toast(zh ? "发布失败" : "Publish failed", "error")
-    else toast(zh ? "已发布随想" : "Thought published", "success")
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}))
+      toast(j.error || (zh ? "发布失败" : "Publish failed"), "error")
+      return
+    }
+    setInput("")
+    toast(zh ? "已发布随想" : "Thought published", "success")
     setPage(1)
     void fetchNotes(1)
   }
 
   const confirmDel = async () => {
     if (!delId) return
-    setNotes((prev) => prev.filter((n) => n.id !== delId))
+    const targetId = delId
+    setNotes((prev) => prev.filter((n) => n.id !== targetId))
     setDelId(null)
-    const r = await fetch(`/api/thoughts/${delId}`, { method: "DELETE", cache: "no-store" })
-    if (r.ok) toast(zh ? "已删除" : "Deleted", "success")
-    else void fetchNotes()
+    const r = await fetch(`/api/thoughts/${targetId}`, { method: "DELETE", cache: "no-store" })
+    if (r.ok) {
+      setTotal((prev) => Math.max(0, prev - 1))
+      toast(zh ? "已删除" : "Deleted", "success")
+    } else {
+      toast(zh ? "删除失败" : "Delete failed", "error")
+      void fetchNotes()
+    }
   }
 
   if (loading) return <NotesPageSkeleton />
@@ -114,8 +123,8 @@ export default function NotesPage() {
           maxLength={500}
           placeholder={
             zh
-              ? "记下一闪而过的想法、阅读摘录或灵感碎片（自动识别链接）…"
-              : "Jot down a passing thought, quote, or link…"
+              ? "记下一闪而过的想法、阅读摘录或灵感碎片（≤500 字）…"
+              : "Jot down a passing thought or reading quote (≤500 chars)…"
           }
           className="w-full resize-none px-0 py-1 text-[14px] leading-relaxed bg-transparent border-0 text-[var(--dash-text)] placeholder:text-[var(--dash-muted)] focus:outline-none"
         />

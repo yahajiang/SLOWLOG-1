@@ -24,11 +24,20 @@ export async function generateMetadata({
   const post = adaptLegacyPost(raw)!;
   const siteUrl = await getSiteUrl();
   const site = await getSettings();
+  const metaTitle = raw.seoTitle || post.titleZh || post.title;
+  const metaDesc = raw.seoDescription || post.excerptZh || post.excerpt;
+  const og = postOgMeta(post, siteUrl, site.siteName);
   return {
-    title: post.titleZh || post.title,
-    description: post.excerptZh || post.excerpt,
-    alternates: { canonical: `${siteUrl}/posts/${post.id}` },
-    openGraph: postOgMeta(post, siteUrl, site.siteName),
+    title: metaTitle,
+    description: metaDesc,
+    alternates: { canonical: raw.canonicalUrl || `${siteUrl}/posts/${post.id}` },
+    ...(raw.noIndex ? { robots: { index: false, follow: true } } : {}),
+    openGraph: {
+      ...og,
+      title: metaTitle,
+      description: metaDesc,
+      ...(raw.ogImage ? { images: [raw.ogImage] } : {}),
+    },
   };
 }
 

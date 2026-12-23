@@ -137,7 +137,7 @@ function renderNode(
   inTable?: boolean,
   isFirstPara?: boolean,
   isDarkMode?: boolean,
-  headingId?: string,
+  headingIds?: Map<any, string>,
   depth = 0
 ): React.ReactNode {
   if (depth > MAX_RENDER_DEPTH) return null;
@@ -149,7 +149,7 @@ function renderNode(
       const rawLevel = node.attrs?.level;
       const level = [1, 2, 3, 4].includes(rawLevel) ? rawLevel : 2;
       const headingText = content.map((c: any) => c.text || "").join("").trim();
-      const id = headingId || slugifyHeading(headingText, idx);
+      const id = headingIds?.get(node) || slugifyHeading(headingText, idx);
       const Tag = `h${level}` as any;
       const cls =
         level === 1
@@ -193,7 +193,7 @@ function renderNode(
           key={idx}
           className="border-l-[2px] border-[var(--yh-accent)]/45 pl-6 py-1 text-[var(--yh-muted)] italic my-8 text-[15.5px] leading-[1.85]"
         >
-          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, undefined, depth + 1))}
+          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, headingIds, depth + 1))}
         </blockquote>
       );
     case "codeBlock": {
@@ -237,23 +237,23 @@ function renderNode(
     case "bulletList":
       return (
         <ul key={idx} className="list-disc pl-6 my-5 marker:text-[var(--yh-muted)]/70 space-y-1.5">
-          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, undefined, depth + 1))}
+          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, headingIds, depth + 1))}
         </ul>
       );
     case "orderedList":
       return (
         <ol key={idx} className="list-decimal pl-6 my-5 marker:text-[var(--yh-muted)]/80 marker:mono marker:text-[13px] space-y-1.5">
-          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, undefined, depth + 1))}
+          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, headingIds, depth + 1))}
         </ol>
       );
     case "listItem": {
-      if (inTable) return <li key={idx} className="text-[13.5px] leading-[1.6] mb-0">{content.map((c: any, i: number) => renderNode(c, i, primaryColor, true, false, isDarkMode, undefined, depth + 1))}</li>;
-      return <li key={idx} className="text-[16.5px] leading-[1.85] text-[var(--yh-text)]/88 mb-1">{content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, undefined, depth + 1))}</li>;
+      if (inTable) return <li key={idx} className="text-[13.5px] leading-[1.6] mb-0">{content.map((c: any, i: number) => renderNode(c, i, primaryColor, true, false, isDarkMode, headingIds, depth + 1))}</li>;
+      return <li key={idx} className="text-[16.5px] leading-[1.85] text-[var(--yh-text)]/88 mb-1">{content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, headingIds, depth + 1))}</li>;
     }
     case "taskList":
       return (
         <ul key={idx} data-type="taskList" className="list-none pl-0 my-5 space-y-2">
-          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, undefined, depth + 1))}
+          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, headingIds, depth + 1))}
         </ul>
       );
     case "taskItem": {
@@ -264,7 +264,7 @@ function renderNode(
             <input type="checkbox" checked={checked} readOnly className="w-4 h-4 accent-[var(--yh-accent)] border-[var(--yh-border)]" />
           </label>
           <div className={`flex-1 ${checked ? "line-through opacity-55" : ""}`}>
-            {content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, undefined, depth + 1))}
+            {content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, headingIds, depth + 1))}
           </div>
         </li>
       );
@@ -317,8 +317,8 @@ function renderNode(
       return (
         <div key={idx} className="overflow-x-auto my-8 border-t border-b border-[var(--yh-border)]">
           <table className="w-full border-collapse text-[14px]">
-            {headerRows.length > 0 && <thead>{headerRows.map((r, i) => renderNode(r, i, primaryColor, false, false, isDarkMode, undefined, depth + 1))}</thead>}
-            <tbody>{bodyRows.map((r, i) => renderNode(r, i, primaryColor, false, false, isDarkMode, undefined, depth + 1))}</tbody>
+            {headerRows.length > 0 && <thead>{headerRows.map((r, i) => renderNode(r, i, primaryColor, false, false, isDarkMode, headingIds, depth + 1))}</thead>}
+            <tbody>{bodyRows.map((r, i) => renderNode(r, i, primaryColor, false, false, isDarkMode, headingIds, depth + 1))}</tbody>
           </table>
         </div>
       );
@@ -326,7 +326,7 @@ function renderNode(
     case "tableRow":
       return (
         <tr key={idx} className="border-b border-[var(--yh-border)]/60 last:border-0 hover:bg-[var(--yh-border)]/15 transition-colors">
-          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, undefined, depth + 1))}
+          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, headingIds, depth + 1))}
         </tr>
       );
     case "tableHeader":
@@ -335,26 +335,26 @@ function renderNode(
           key={idx}
           className="px-4 py-3 text-left font-semibold text-[12.5px] tracking-[0.04em] text-[var(--yh-text)] border-b border-[var(--yh-border)] bg-[var(--yh-border)]/20"
         >
-          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, true, false, isDarkMode, undefined, depth + 1))}
+          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, true, false, isDarkMode, headingIds, depth + 1))}
         </th>
       );
     case "tableCell":
       return (
         <td key={idx} className="px-4 py-3 align-top text-[var(--yh-text)]/85">
-          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, true, false, isDarkMode, undefined, depth + 1))}
+          {content.map((c: any, i: number) => renderNode(c, i, primaryColor, true, false, isDarkMode, headingIds, depth + 1))}
         </td>
       );
     default:
-      if (content.length) return <div key={idx}>{content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, undefined, depth + 1))}</div>;
+      if (content.length) return <div key={idx}>{content.map((c: any, i: number) => renderNode(c, i, primaryColor, false, false, isDarkMode, headingIds, depth + 1))}</div>;
       return null;
   }
 }
 
-export function PostRenderer({ content, pageConfig }: { content: unknown; pageConfig?: PageConfig | null; isDark?: boolean }) {
+export function PostRenderer({ content, pageConfig, isDark: isDarkProp }: { content: unknown; pageConfig?: PageConfig | null; isDark?: boolean }) {
   if (!content || typeof content !== "object") return null;
   const doc = content as any;
   const nodes: any[] = doc.content || doc.root?.children || [];
-  if (!Array.isArray(nodes) || nodes.length === 0) return <p className="text-sm text-[var(--yh-muted)]">暂无内容</p>;
+  if (!Array.isArray(nodes) || nodes.length === 0) return <p className="text-sm text-[var(--yh-muted)]">—</p>;
 
   const headingIds = new Map<any, string>();
   {
@@ -377,9 +377,10 @@ export function PostRenderer({ content, pageConfig }: { content: unknown; pageCo
   }
 
   const pc = pageConfig;
+  const darkActive = Boolean(isDarkProp || isDark(pc));
   const maxW = pc?.maxWidth === "narrow" ? "max-w-2xl" : "max-w-none";
   const font = pc?.fontFamily === "serif" ? "font-serif" : "";
-  const bg = pc?.backgroundColor && pc.backgroundColor !== "#FFFFFF" ? pc.backgroundColor : "transparent";
+  const bg = !darkActive && pc?.backgroundColor && pc.backgroundColor !== "#FFFFFF" ? pc.backgroundColor : "transparent";
   const firstParaIdx = nodes.findIndex((n: any) => n.type === "paragraph");
 
   return (
@@ -394,8 +395,8 @@ export function PostRenderer({ content, pageConfig }: { content: unknown; pageCo
           pc?.primaryColor,
           false,
           i === firstParaIdx && pc?.fontFamily === "serif",
-          isDark(pc),
-          headingIds.get(n)
+          darkActive,
+          headingIds
         )
       )}
     </div>

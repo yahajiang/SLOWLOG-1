@@ -46,15 +46,19 @@ export function formatRelativeTime(dateStr: string, lang: Lang): string {
   } else {
     if (diffSec < 60) return "just now";
     if (diffMin < 60) return `${diffMin} min ago`;
-    if (diffHour < 24) return `${diffHour} hours ago`;
-    if (diffDay < 7) return `${diffDay} days ago`;
-    if (diffDay < 30) return `${Math.floor(diffDay / 7)} weeks ago`;
+    if (diffHour < 24) return `${diffHour} ${diffHour === 1 ? "hour" : "hours"} ago`;
+    if (diffDay < 7) return `${diffDay} ${diffDay === 1 ? "day" : "days"} ago`;
+    if (diffDay < 30) {
+      const weeks = Math.floor(diffDay / 7);
+      return `${weeks} ${weeks === 1 ? "week" : "weeks"} ago`;
+    }
     return new Date(date.getTime() + SITE_TZ_OFFSET_MS).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   }
 }
 
 export function useRelativeTime(dateStr: string, lang: Lang): string {
-  const [text, setText] = useState(() => formatRelativeTime(dateStr, lang));
+  // SSR 与首帧使用固定 +08:00 绝对日期，挂载后切换为相对时间，彻底消除时区/跨分钟水合失配
+  const [text, setText] = useState(() => formatDisplayDate(dateStr, lang));
 
   useEffect(() => {
     setText(formatRelativeTime(dateStr, lang));

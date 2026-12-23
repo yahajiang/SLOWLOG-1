@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { CATEGORIES, CAT_ABBR } from "@/lib/categories";
 import { catDescription } from "@/lib/adapt";
@@ -33,6 +34,8 @@ export default function HomeClient({ posts, categories: dbCategories }: { posts:
   const [shownCategory, setShownCategory] = useState<string>("All");
   const [heroHovered, setHeroHovered] = useState(false);
   const { t, lang } = useLang();
+  const pathname = usePathname();
+  const treePrefix = pathname.startsWith("/t") ? "/t" : "";
   const displayCategories: string[] = dbCategories
     ? dbCategories.map((c: any) => c.name as string)
     : ([...CATEGORIES] as string[]);
@@ -75,12 +78,13 @@ export default function HomeClient({ posts, categories: dbCategories }: { posts:
     [filtered, lang]
   );
 
-  // P2-14：时间线分组移出渲染路径
+  // P2-14：时间线分组移出渲染路径（按 +08:00 固定时区取年，杜绝 SSR/客户端水合差）
   const timelineGroups = useMemo(() => {
     const tsOf = (p: any) => new Date(p.publishedAt || p.createdAt || p.date).getTime();
+    const yearOf = (p: any) => new Date(tsOf(p) + 8 * 3600_000).getUTCFullYear();
     const byYear = new Map<number, typeof posts>();
     for (const p of [...posts].sort((a, b) => tsOf(b) - tsOf(a))) {
-      const y = new Date((p as any).publishedAt || (p as any).createdAt || (p as any).date).getFullYear();
+      const y = yearOf(p);
       if (!byYear.has(y)) byYear.set(y, []);
       byYear.get(y)!.push(p);
     }
@@ -91,7 +95,7 @@ export default function HomeClient({ posts, categories: dbCategories }: { posts:
       .slice(0, 8);
     const grouped = new Map<number, typeof posts>();
     for (const p of recent) {
-      const y = new Date((p as any).publishedAt || (p as any).createdAt || (p as any).date).getFullYear();
+      const y = yearOf(p);
       if (!grouped.has(y)) grouped.set(y, []);
       grouped.get(y)!.push(p);
     }
@@ -391,7 +395,7 @@ export default function HomeClient({ posts, categories: dbCategories }: { posts:
                       )}
                     </div>
 
-                    <Link href={`/posts/${localizedFeatured.id}`} className="group block">
+                    <Link href={`${treePrefix}/posts/${localizedFeatured.id}`} className="group block">
                       <h1 className="serif text-[30px] md:text-[38px] font-semibold leading-[1.2] tracking-[-0.02em] text-[var(--yh-text)] group-hover:text-[var(--yh-accent)] transition-colors duration-[var(--duration-normal)] mb-4 line-clamp-2">
                         {localizedFeatured.title}
                       </h1>
@@ -406,7 +410,7 @@ export default function HomeClient({ posts, categories: dbCategories }: { posts:
                         {localizedFeatured.author} · {formatDisplayDate(localizedFeatured.date, lang)} · {localizedFeatured.readTime}
                       </p>
                       <Link
-                        href={`/posts/${localizedFeatured.id}`}
+                        href={`${treePrefix}/posts/${localizedFeatured.id}`}
                         className="group inline-flex items-center gap-1.5 min-h-[48px] mono text-[11px] tracking-[0.16em] uppercase text-[var(--yh-text)] hover:text-[var(--yh-accent)] transition-colors duration-[var(--duration-normal)]"
                       >
                         <span className="border-b border-[var(--yh-text)]/40 group-hover:border-[var(--yh-accent)] pb-0.5 transition-colors">
@@ -417,7 +421,7 @@ export default function HomeClient({ posts, categories: dbCategories }: { posts:
                     </div>
                   </div>
 
-                  <Link href={`/posts/${localizedFeatured.id}`} className="hidden md:block w-56 lg:w-64 shrink-0 group">
+                  <Link href={`${treePrefix}/posts/${localizedFeatured.id}`} className="hidden md:block w-56 lg:w-64 shrink-0 group">
                     <div className="border border-[var(--yh-border)]/80 group-hover:border-[var(--yh-muted)]/80 overflow-hidden rounded-none transition-colors duration-[var(--duration-normal)]">
                       <HeroCover post={localizedFeatured} noBorder />
                     </div>
@@ -543,7 +547,7 @@ export default function HomeClient({ posts, categories: dbCategories }: { posts:
                     {t.timelineDesc(posts.length)}
                   </p>
                   <Link
-                    href="/archive"
+                    href={`${treePrefix}/archive`}
                     className="mt-3 inline-flex items-center gap-1.5 min-h-[48px] mono text-[11px] tracking-[0.16em] uppercase text-[var(--yh-muted)] hover:text-[var(--yh-text)] transition-colors"
                   >
                     <span className="border-b border-[var(--yh-border)] hover:border-[var(--yh-text)] pb-0.5 transition-colors">
@@ -565,7 +569,7 @@ export default function HomeClient({ posts, categories: dbCategories }: { posts:
                           return (
                             <Link
                               key={p.id}
-                              href={`/posts/${p.id}`}
+                              href={`${treePrefix}/posts/${p.id}`}
                               className="group flex items-center gap-4 min-h-[48px] py-2.5 text-[14px]"
                             >
                               <span className="mono text-[11px] tabular-nums text-[var(--yh-muted)] w-12 shrink-0">{md}</span>
@@ -585,9 +589,12 @@ export default function HomeClient({ posts, categories: dbCategories }: { posts:
                     </div>
                   ))}
                   {posts.length > 8 && (
-                    <p className="mono text-[11px] text-[var(--yh-muted)]/75">
-                      {t.expandThoughts(posts.length - 8)}
-                    </p>
+                    <Link
+                      href={`${treePrefix}/archive`}
+                      className="inline-flex items-center gap-1.5 min-h-[44px] mono text-[11px] tracking-[0.12em] text-[var(--yh-muted)] hover:text-[var(--yh-accent)] transition-colors"
+                    >
+                      <span>{lang === "zh" ? `查看全部归档 · 还有 ${posts.length - 8} 篇 →` : `Browse full archive · ${posts.length - 8} more →`}</span>
+                    </Link>
                   )}
                 </div>
               </div>

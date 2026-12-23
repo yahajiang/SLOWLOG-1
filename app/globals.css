@@ -643,12 +643,22 @@ body::after {
   font-style: italic;
 }
 
-/* Code Block */
-.tiptap-editor pre {
-  background: var(--dash-text);
-  color: var(--dash-bg);
-  border-radius: 0;
+/* Code Block（独立使用 --code-* 令牌，避免暗色反相变白；inline code 排在 pre code 前确保 pre 内不继承边框） */
+.tiptap-editor code {
+  background: var(--dash-bg);
+  color: var(--dash-text);
   border: 1px solid var(--dash-border);
+  padding: 0.15em 0.4em;
+  border-radius: 0;
+  font-size: 0.9em;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.tiptap-editor pre {
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 0;
+  border: 1px solid var(--code-border);
   padding: 1em;
   overflow-x: auto;
   font-size: 13px;
@@ -658,21 +668,12 @@ body::after {
 }
 
 .tiptap-editor pre code {
-  background: none;
+  background: transparent;
+  border: none;
   padding: 0;
   border-radius: 0;
   font-size: inherit;
   color: inherit;
-}
-
-.tiptap-editor code {
-  background: var(--dash-bg);
-  color: var(--dash-text);
-  border: 1px solid var(--dash-border);
-  padding: 0.15em 0.4em;
-  border-radius: 0;
-  font-size: 0.9em;
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 
 /* Lists */
@@ -1467,7 +1468,7 @@ body::after {
   box-shadow: var(--shadow-float), inset 0 1px 0 var(--glass-highlight);
 }
 .glass-dialog {
-  background-color: var(--glass-bg-strong);
+  background-color: color-mix(in oklab, var(--yh-bg) 96%, transparent);
   -webkit-backdrop-filter: blur(32px) saturate(145%);
   backdrop-filter: blur(32px) saturate(145%);
   border-color: var(--glass-border);

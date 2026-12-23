@@ -74,15 +74,19 @@ export default function MediaPage() {
       if (!files?.length) return
       let successCount = 0
       let failCount = 0
+      let lastError = ""
       for (const f of Array.from(files)) {
         const form = new FormData()
         form.append("file", f)
         setProgress({ name: f.name, loaded: 0, total: f.size })
-        const { ok } = await uploadWithProgress("/api/media", form, (loaded, totalBytes) => {
+        const { ok, body } = await uploadWithProgress("/api/media", form, (loaded, totalBytes) => {
           setProgress({ name: f.name, loaded, total: totalBytes })
         })
         if (ok) successCount++
-        else failCount++
+        else {
+          failCount++
+          if (body?.error) lastError = String(body.error)
+        }
       }
       setProgress(null)
       if (successCount)
@@ -92,7 +96,7 @@ export default function MediaPage() {
             : `${successCount} uploaded${failCount ? `, ${failCount} failed` : ""}`,
           failCount ? "error" : "success"
         )
-      else if (failCount) toast(t.toastUploadFail, "error")
+      else if (failCount) toast(lastError || t.toastUploadFail, "error")
       void load()
     },
     [load, toast, zh, t]
@@ -145,8 +149,10 @@ export default function MediaPage() {
     if (previewItem?.id === delId) setPreviewItem(null)
     setDelId(null)
     const r = await fetch(`/api/media?id=${delId}`, { method: "DELETE", cache: "no-store" })
-    if (r.ok) toast(zh ? "已删除" : "Deleted", "success")
-    else {
+    if (r.ok) {
+      setTotal((prev) => Math.max(0, prev - 1))
+      toast(zh ? "已删除" : "Deleted", "success")
+    } else {
       toast(zh ? "删除失败" : "Delete failed", "error")
       if (removed) setItems((prev) => [...prev, removed])
     }
@@ -154,8 +160,12 @@ export default function MediaPage() {
 
   const copy = useCallback(
     async (url: string) => {
-      await navigator.clipboard.writeText(url)
-      toast(zh ? "已复制链接" : "Link copied", "success")
+      try {
+        await navigator.clipboard.writeText(url)
+        toast(zh ? "已复制链接" : "Link copied", "success")
+      } catch {
+        toast(zh ? "复制失败" : "Copy failed", "error")
+      }
     },
     [toast, zh]
   )
@@ -182,7 +192,7 @@ export default function MediaPage() {
             <p className="serif text-lg font-medium text-[var(--dash-text)]">
               {zh ? "松开鼠标即可上传图片" : "Drop images to upload"}
             </p>
-            <p className="text-xs text-[var(--dash-muted)] mt-1">JPEG · PNG · WebP · GIF · SVG ≤ 5MB</p>
+            <p className="text-xs text-[var(--dash-muted)] mt-1">JPEG · PNG · WebP · GIF ≤ 5MB</p>
           </div>
         </div>
       )}
@@ -192,8 +202,8 @@ export default function MediaPage() {
           kicker={zh ? "图库 · MEDIA ARCHIVE" : "STUDIO · MEDIA"}
           subtitle={
             zh
-              ? "支持 JPEG/PNG/WebP/GIF/SVG（≤5MB），拖拽文件或按 Ctrl+V 即可上传"
-              : "JPEG/PNG/WebP/GIF/SVG (≤5MB) · drag & drop or paste (Ctrl+V) anywhere"
+              ? "支持 JPEG/PNG/WebP/GIF（≤5MB），拖拽文件或按 Ctrl+V 即可上传"
+              : "JPEG/PNG/WebP/GIF (≤5MB) · drag & drop or paste (Ctrl+V) anywhere"
           }
         >
           {zh ? "媒体库" : "Media"}

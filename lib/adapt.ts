@@ -44,6 +44,7 @@ export function adaptLegacyPost(p: any): LegacyPost {
     excerpt: p.excerpt || "",
     excerptZh: p.excerptZh || p.excerpt || "",
     category: p.category,
+    categoryNameZh: p.categoryNameZh ?? p.category?.nameZh ?? null,
     author: p.author || "Yahajiang",
     authorInitial: p.authorInitial || "Y",
     date: p.publishedAt

@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { auth, passwordChangeRequired } from "@/lib/auth"
+import { sessionIsAdmin } from "@/lib/app-auth"
 import { redirect } from "next/navigation"
 import { MDashNav } from "@/components/mobile/MDashNav"
 import { MDashTopbar } from "@/components/mobile/MDashTopbar"
@@ -17,6 +18,7 @@ export default async function MobileDashboardLayout({
 }) {
   const session = await auth()
   if (!session) redirect("/m/login")
+  if (!sessionIsAdmin(session)) redirect("/m")
   if (passwordChangeRequired(session)) redirect("/m/change-password")
   const userName = (session.user as any)?.name || (session.user as any)?.email || ""
   return (

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { postCreateSchema } from "@/lib/schemas"
 import { apiError, apiZodError } from "@/lib/api-utils"
 import { auth, passwordChangeRequired } from "@/lib/auth"
-import { adminAuthError, requireAdminAuth } from "@/lib/app-auth"
+import { adminAuthError, requireAdminAuth, sessionIsAdmin } from "@/lib/app-auth"
 import { prisma } from "@/lib/prisma"
 import { publicPostWhere, revalidatePostPaths } from "@/lib/posts"
 import { slugFromTitle } from "@/lib/slug"
@@ -17,11 +17,12 @@ export async function GET(req: NextRequest) {
   const pageParam = parseInt(searchParams.get("page") || "", 10)
   const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : null
   const session = await auth()
+  const isAdmin = !!session && sessionIsAdmin(session)
 
   const filters: any[] = []
-  // 未认证：仅返回已发布且已到发布时间的文章。
-  // 已认证 + status=all：返回全部；后台响应不会进入共享缓存。
-  if (!session) {
+  // 未认证或非管理员（reader）：仅返回已发布且已到发布时间的文章。
+  // 管理员 + status=all：返回全部；后台响应不会进入共享缓存。
+  if (!isAdmin) {
     filters.push(publicPostWhere())
   } else if (status && status !== "all") {
     filters.push({ status })
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
   //  · 游客 60 足矣（公开调用方只有 not-found 的"近期文章"）。
   // ⚠️ 旧实现是 `take: page ? take : undefined`：不传 page 时 take 为 undefined
   //    = 完全无限制（而上方注释却写「游客保持 100 上限」——注释与实现相反）。
-  const take = session ? 500 : 60
+  const take = isAdmin ? 500 : 60
   // 多取 1 条仅用于探测截断，避免为每个列表请求都额外做一次 count
   const rows = await prisma.post.findMany({
     where,
@@ -67,7 +68,7 @@ export async function GET(req: NextRequest) {
   const total = page ? await prisma.post.count({ where }) : null
   return NextResponse.json(posts, {
     headers: {
-      ...(session
+      ...(isAdmin
         ? { "Cache-Control": "private, no-store", Vary: "Cookie" }
         : { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300", Vary: "Cookie" }),
       ...(total !== null ? { "X-Total-Count": String(total) } : {}),
@@ -92,7 +93,7 @@ export async function POST(req: NextRequest) {
   // slug 兜底：中文标题走拼音，保证非空且唯一（P0-1：旧实现对中文恒返回 "-"）
   const slug = body.slug?.trim() || (await slugFromTitle(body.title || "未命名"))
   // 定时发布创建路径：显式 publishedAt（未来时间）优先于默认 now（与 PUT 对齐）
-  const scheduledAt = body.publishedAt !== undefined ? new Date(body.publishedAt) : null
+  const scheduledAt = body.publishedAt ? new Date(body.publishedAt) : null
   const scheduled = scheduledAt && !isNaN(scheduledAt.getTime()) ? scheduledAt : null
   try {
     const post = await prisma.post.create({
@@ -107,12 +108,17 @@ export async function POST(req: NextRequest) {
         categoryId: body.categoryId || null,
         tags: tags,
         pageConfig: body.pageConfig || undefined,
-        seoTitle: body.seoTitle,
-        seoDescription: body.seoDescription,
+        seoTitle: body.seoTitle || null,
+        seoTitleZh: body.seoTitleZh || null,
+        seoDescription: body.seoDescription || null,
+        seoDescriptionZh: body.seoDescriptionZh || null,
         seoKeywords: body.seoKeywords || [],
-        readTime: body.readTime,
-        author: body.author,
-        authorInitial: body.authorInitial,
+        ogImage: body.ogImage || null,
+        canonicalUrl: body.canonicalUrl || null,
+        noIndex: !!body.noIndex,
+        readTime: body.readTime || undefined,
+        author: body.author || undefined,
+        authorInitial: body.authorInitial || undefined,
         featured: !!body.featured,
         publishedAt: body.status === "published" ? (scheduled ?? new Date()) : scheduled,
       },
