@@ -1,8 +1,9 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLang } from "@/lib/lang-context";
+import { pickTagline } from "@/lib/taglines";
 
 // 出错边界：断线母题 + 歪印 + 错误摘要；纸纹/装订线与过场页同语言。
 export default function Error({
@@ -14,6 +15,10 @@ export default function Error({
 }) {
   const { t, lang } = useLang();
   const zh = lang === "zh";
+  const [tagline, setTagline] = useState(t.footerTagline);
+  useEffect(() => {
+    setTagline(pickTagline(lang));
+  }, [lang]);
   useEffect(() => {
     console.error("App error:", error);
   }, [error]);
@@ -57,7 +62,7 @@ export default function Error({
           </Link>
         </div>
 
-        <p className="serif italic text-[14px] text-[var(--yh-muted)]/60 mt-12">{t.footerTagline}</p>
+        <p className="serif italic text-[14px] text-[var(--yh-muted)]/60 mt-12">{tagline}</p>
       </div>
     </div>
   );

@@ -21,6 +21,7 @@ import { useSiteSettings } from "@/lib/settings-context"
 import { LanguageSwitcher } from "@/components/LanguageSwitcher"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { BrandMark } from "@/components/ui/Panel"
+import { APP_VERSION } from "@/lib/version"
 
 const DEFAULT_GITHUB_URL = "https://github.com/yahajiang/slowlog"
 
@@ -212,8 +213,8 @@ export function Sidebar() {
           {!collapsed && <span className="whitespace-nowrap">{t.dashLogout}</span>}
         </button>
         {!collapsed && (
-          <p className="px-3 pt-2.5 mono text-[10px] tracking-[0.08em] text-[var(--dash-muted)]/70 whitespace-nowrap overflow-hidden">
-            © {new Date().getFullYear()} {lang === "zh" ? "慢日志" : "SlowLog"} · {t.dashFocus}
+          <p className="px-3 pt-2.5 mono text-[10px] tracking-[0.08em] text-[var(--dash-muted)]/70 whitespace-nowrap overflow-hidden tabular-nums">
+            © {new Date().getFullYear()} {lang === "zh" ? "慢日志" : "SlowLog"} · {APP_VERSION}
           </p>
         )}
       </div>

@@ -126,18 +126,28 @@ export function SettingsForm() {
           title={zh ? "页脚与社交" : "Footer & Social"}
           applies={
             zh
-              ? "作用于：全站页脚文案与社交链接（含 GitHub，英文访客显示英文侧）"
-              : "Applies to: footer copy & social links (including GitHub)"
+              ? "作用于：全站页脚随机格言池与社交链接（留空则仅从内置格言库随机展示）"
+              : "Applies to: footer rotating tagline pool & social links (leave blank to rotate built-in lines)"
           }
           className="flex flex-col"
         >
           <div>
-            <label className={label}>{zh ? "页脚文案" : "Footer text"}</label>
-            <input value={form.footerText || ""} onChange={(e) => setForm({ ...form, footerText: e.target.value })} className={input} />
+            <label className={label}>{zh ? "附加页脚文案" : "Extra footer tagline"}</label>
+            <input
+              value={form.footerText || ""}
+              onChange={(e) => setForm({ ...form, footerText: e.target.value })}
+              className={input}
+              placeholder={zh ? "留空则全量随机展示" : "Leave blank for random pool"}
+            />
           </div>
           <div>
-            <label className={label}>{zh ? "页脚文案（英文）" : "Footer text (EN)"}</label>
-            <input value={form.footerTextEn || ""} onChange={(e) => setForm({ ...form, footerTextEn: e.target.value })} className={input} />
+            <label className={label}>{zh ? "附加页脚文案（英文）" : "Extra footer tagline (EN)"}</label>
+            <input
+              value={form.footerTextEn || ""}
+              onChange={(e) => setForm({ ...form, footerTextEn: e.target.value })}
+              className={input}
+              placeholder={zh ? "留空则全量随机展示" : "Leave blank for random pool"}
+            />
           </div>
           <Full>
             <label className={label}>{zh ? "社交链接" : "Social links"}</label>

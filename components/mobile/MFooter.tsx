@@ -1,29 +1,32 @@
-"use client";
+"use client"
 
-import { useEffect, useState } from "react";
-import { useLang } from "@/lib/lang-context";
-import { useSiteSettings } from "@/lib/settings-context";
-import { pickTagline } from "@/lib/taglines";
+import { useEffect, useState } from "react"
+import { usePathname } from "next/navigation"
+import { useLang } from "@/lib/lang-context"
+import { useSiteSettings } from "@/lib/settings-context"
+import { pickTagline } from "@/lib/taglines"
+import { APP_VERSION } from "@/lib/version"
 
 interface MFooterProps {
   /** 对应的桌面端地址（“桌面版”按钮跳转用） */
-  desktopHref: string;
+  desktopHref: string
 }
 
-/** 移动端页脚：书末版记感，融入暖纸底 */
+/** 移动端页脚：书末版记感，每次访问与切换页面随机展示格言 + 版本号 */
 export function MFooter({ desktopHref }: MFooterProps) {
-  const { t, lang } = useLang();
-  const settings = useSiteSettings();
-  const [tagline, setTagline] = useState(t.footerTagline);
-  const motto = (lang === "zh" ? settings.footerText : settings.footerTextEn) || tagline;
+  const { t, lang } = useLang()
+  const pathname = usePathname()
+  const settings = useSiteSettings()
+  const customFooter = lang === "zh" ? settings.footerText : settings.footerTextEn
+  const [motto, setMotto] = useState(t.footerTagline)
 
   useEffect(() => {
-    setTagline(pickTagline(lang));
-  }, [lang]);
+    setMotto((prev) => pickTagline(lang, prev, customFooter))
+  }, [lang, pathname, customFooter])
 
   function goDesktop() {
-    document.cookie = "view=desktop; path=/; max-age=31536000";
-    window.location.href = desktopHref;
+    document.cookie = "view=desktop; path=/; max-age=31536000"
+    window.location.href = desktopHref
   }
 
   return (
@@ -35,7 +38,14 @@ export function MFooter({ desktopHref }: MFooterProps) {
             {settings.siteNameEn || "SLOWLOG"}
           </span>
         </div>
-        <p className="serif italic text-[14px] text-[var(--yh-muted)]">— {motto}</p>
+        <button
+          type="button"
+          onClick={() => setMotto((prev) => pickTagline(lang, prev, customFooter))}
+          title={lang === "zh" ? "点击随机换一句" : "Click for another line"}
+          className="serif italic text-[14px] text-[var(--yh-muted)] active:opacity-60 transition-opacity"
+        >
+          — {motto}
+        </button>
         <div className="flex items-center gap-4 mono text-[11px] text-[var(--yh-muted)]/85">
           <a href="mailto:yahajiang@gmail.com" className="hover:text-[var(--yh-text)] transition-colors min-h-[48px] flex items-center active:opacity-60">
             yahajiang@gmail.com
@@ -56,15 +66,17 @@ export function MFooter({ desktopHref }: MFooterProps) {
         <div className="flex items-center gap-3 mono text-[10px] text-[var(--yh-muted)]/75">
           <span>© {new Date().getFullYear()} Yahajiang</span>
           <span className="opacity-35">·</span>
+          <span className="tabular-nums">{APP_VERSION}</span>
+          <span className="opacity-35">·</span>
           <button
             type="button"
             onClick={goDesktop}
             className="min-h-[48px] inline-flex items-center underline underline-offset-4 decoration-[var(--yh-border)] hover:text-[var(--yh-text)] active:opacity-60 transition-colors"
           >
-            桌面版
+            {lang === "zh" ? "桌面版" : "Desktop"}
           </button>
         </div>
       </div>
     </footer>
-  );
+  )
 }

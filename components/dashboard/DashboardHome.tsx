@@ -1,10 +1,12 @@
 "use client"
 
 import Link from "next/link"
+import { useEffect, useState } from "react"
 import { ArrowUpRight, MessageSquare, Pencil, Plus, Settings, Upload } from "lucide-react"
 import { AdminTitle } from "@/components/ui/AdminTitle"
 import { PANEL_CLS } from "@/components/ui/Panel"
 import { useLang } from "@/lib/lang-context"
+import { pickStudioMotto } from "@/lib/taglines"
 
 type DashData = {
   total: number
@@ -59,6 +61,10 @@ function MetricCell({
 export function DashboardHome({ data }: { data: DashData }) {
   const { t, lang } = useLang()
   const zh = lang === "zh"
+  const [motto, setMotto] = useState(t.dashHomeSub)
+  useEffect(() => {
+    setMotto(pickStudioMotto(lang))
+  }, [lang])
   const {
     total = 0,
     published = 0,
@@ -85,7 +91,7 @@ export function DashboardHome({ data }: { data: DashData }) {
       <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-[var(--dash-border)]/80">
         <AdminTitle
           kicker={zh ? "编辑部 · STUDIO OVERVIEW" : "STUDIO · OVERVIEW"}
-          subtitle={t.dashHomeSub}
+          subtitle={motto}
         >
           {t.dashOverview}
         </AdminTitle>

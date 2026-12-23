@@ -1,10 +1,12 @@
 "use client"
 
 import Link from "next/link"
+import { useEffect, useState } from "react"
 import { AdminTitle } from "@/components/ui/AdminTitle"
 import { PANEL_CLS } from "@/components/ui/Panel"
 import { useToast } from "@/components/ui/Toast"
 import { useLang } from "@/lib/lang-context"
+import { pickStudioMotto } from "@/lib/taglines"
 
 function StatCell({
   label,
@@ -47,6 +49,10 @@ export function MDashHome({
   const { toast } = useToast()
   const { t, lang } = useLang()
   const zh = lang === "zh"
+  const [motto, setMotto] = useState(t.dashHomeSub)
+  useEffect(() => {
+    setMotto(pickStudioMotto(lang))
+  }, [lang])
   const {
     total = 0,
     published = 0,
@@ -60,7 +66,7 @@ export function MDashHome({
 
   return (
     <div className="space-y-5 section-in">
-      <AdminTitle kicker={zh ? "编辑部 · STUDIO" : "STUDIO · OVERVIEW"} subtitle={t.dashHomeSub}>
+      <AdminTitle kicker={zh ? "编辑部 · STUDIO" : "STUDIO · OVERVIEW"} subtitle={motto}>
         {t.dashOverview}
       </AdminTitle>
 
