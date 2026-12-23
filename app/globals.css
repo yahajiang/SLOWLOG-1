@@ -1487,10 +1487,55 @@ body::after {
   animation-play-state: paused;
 }
 
+/* 原生跨页 View Transition：克制纯溶变（220ms），一镜到底不炫技 */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root) {
+  animation: 220ms var(--ease-out) both fadeOutQuiet;
+}
+::view-transition-new(root) {
+  animation: 240ms var(--ease-out) both fadeIn;
+}
+@keyframes fadeOutQuiet {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* 读者自定义排印层：通过 CSS 变量即时调节字号、行距与字族，零重排闪烁 */
+.reader-prose .prose,
+.reader-prose .prose p,
+.reader-prose .prose li {
+  font-size: var(--reader-size, inherit);
+  line-height: var(--reader-lh, inherit);
+}
+.reader-prose[data-reader-font="serif"] .prose {
+  font-family: var(--font-serif), var(--font-serif-sc), Georgia, "Noto Serif SC", serif;
+}
+.reader-prose[data-reader-font="sans"] .prose {
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+/* 专注阅读模式：柔淡化非正文元素（顶栏、目录、页脚），悬停或聚焦即柔和复现，不改布局零跳动 */
+.focus-dim {
+  transition: opacity 320ms var(--ease-out);
+}
+[data-focus-reading="1"] .focus-dim {
+  opacity: 0.1;
+}
+[data-focus-reading="1"] .focus-dim:hover,
+[data-focus-reading="1"] .focus-dim:focus-within {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-progress-bar {
     animation: none !important;
     transform: scaleX(0) !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
   }
 }
 

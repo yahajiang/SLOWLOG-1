@@ -13,6 +13,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  Search,
 } from "lucide-react"
 import { signOut } from "next-auth/react"
 import { useLang } from "@/lib/lang-context"
@@ -125,8 +126,29 @@ export function Sidebar() {
         </div>
       </div>
 
+      {/* 快捷指令检索栏（⌘K） */}
+      <div className={`pt-4 pb-1 ${collapsed ? "px-2" : "px-3"}`}>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent("sl-open-search"))}
+          title={lang === "zh" ? "快捷搜索与命令 (⌘K)" : "Quick search & commands (⌘K)"}
+          aria-label={lang === "zh" ? "快捷搜索与命令" : "Quick search & commands"}
+          className={`${rowBase} w-full border border-[var(--dash-border)]/80 bg-[var(--dash-bg)]/55 text-[var(--dash-muted)] hover:text-[var(--dash-text)] hover:border-[var(--dash-muted)]/60 ${
+            collapsed ? "justify-center" : "gap-2.5 px-3 text-xs"
+          }`}
+        >
+          <Search className="w-3.5 h-3.5 shrink-0 stroke-[1.6]" />
+          {!collapsed && (
+            <>
+              <span className="truncate">{lang === "zh" ? "快速跳转 / 搜索" : "Quick jump…"}</span>
+              <span className="ml-auto mono text-[10px] tracking-[0.08em] opacity-70">⌘K</span>
+            </>
+          )}
+        </button>
+      </div>
+
       {/* 主导航 */}
-      <nav aria-label={t.dashOverview} className={`flex-1 py-5 space-y-0.5 ${collapsed ? "px-2" : "px-3"}`}>
+      <nav aria-label={t.dashOverview} className={`flex-1 py-4 space-y-0.5 ${collapsed ? "px-2" : "px-3"}`}>
         {!collapsed && (
           <p className="px-3 pb-2 mono text-[9px] tracking-[0.22em] uppercase text-[var(--dash-muted)]/75">
             {lang === "zh" ? "工作区" : "Workspace"}

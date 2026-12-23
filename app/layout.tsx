@@ -4,6 +4,8 @@ import "./globals.css";
 import { Providers } from "./Providers";
 import { Welcome } from "@/components/Welcome";
 import { SearchPanel } from "@/components/SearchPanel";
+import { RouteProgress } from "@/components/RouteProgress";
+import { KeyboardShortcuts } from "@/components/KeyboardShortcuts";
 import { TabletGate } from "@/components/TabletGate";
 import { getSiteUrlSync } from "@/lib/site-url";
 import { getSettings } from "@/lib/settings";
@@ -171,8 +173,10 @@ export default async function RootLayout({
           <SettingsProvider settings={settings}>
             {/* 欢迎幕放在内容之前：流式渲染时首帧即覆盖页面，避免"先见页面后盖幕" */}
             <Welcome />
+            <RouteProgress />
             {children}
             <SearchPanel />
+            <KeyboardShortcuts />
             <TabletGate />
           </SettingsProvider>
         </Providers>

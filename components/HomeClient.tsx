@@ -116,6 +116,25 @@ export default function HomeClient({ posts, categories: dbCategories }: { posts:
   const [listMinH, setListMinH] = useState<number | undefined>(undefined);
   const [listFadingOut, setListFadingOut] = useState(false);
   const catBarRef = useRef<HTMLDivElement | null>(null);
+  const [inkRail, setInkRail] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+
+  // 测量当前激活分类按钮的位置，驱动单根 1.5px 墨线在分类条底部丝滑滑动（零跳动）
+  useEffect(() => {
+    const measure = () => {
+      const bar = catBarRef.current;
+      if (!bar) return;
+      const active = bar.querySelector<HTMLElement>(`[data-cat="${activeCategory}"]`);
+      if (!active) return;
+      setInkRail({ left: active.offsetLeft, width: active.offsetWidth, ready: true });
+    };
+    measure();
+    window.addEventListener("resize", measure, { passive: true });
+    return () => window.removeEventListener("resize", measure);
+  }, [activeCategory, lang, allCats.length]);
 
   const showAllInCategory = (cat: string) => {
     selectCategory(cat);
@@ -260,29 +279,40 @@ export default function HomeClient({ posts, categories: dbCategories }: { posts:
     <div className="min-h-screen flex flex-col">
       <Header />
       <main id="main-content" className="flex-1 flex flex-col">
-        {/* 分类细线索引栏 */}
+        {/* 分类细线索引栏：底部单根墨线随点击丝滑滑动，达成一镜到底手感 */}
         <div className="sticky top-[62px] z-30 glass-bar border-b">
           <div className="relative">
-            <div ref={catBarRef} className="w-full max-w-[min(92%,1200px)] 2xl:max-w-[min(72%,1520px)] mx-auto px-6 flex items-center gap-2 md:gap-4 overflow-x-auto scrollbar-none">
+            <div ref={catBarRef} className="relative w-full max-w-[min(92%,1200px)] 2xl:max-w-[min(72%,1520px)] mx-auto px-6 flex items-center gap-2 md:gap-4 overflow-x-auto scrollbar-none">
               {allCats.map((cat) => {
                 const dbCat = dbCategories?.find((c: any) => c.name === cat);
                 const label = dbCat ? (lang === "zh" ? dbCat.nameZh || cat : cat) : catLabel(cat, t);
+                const isActive = activeCategory === cat;
                 return (
                   <button
                     key={cat}
                     type="button"
                     data-cat={cat}
                     onClick={() => selectCategory(cat)}
-                    className={`px-2 py-3 min-h-[48px] inline-flex items-center mono text-[11px] tracking-[0.16em] uppercase whitespace-nowrap border-b-[1.5px] transition-colors duration-[var(--duration-exit)] ease-[var(--ease-out)] ${
-                      activeCategory === cat
-                        ? "border-[var(--yh-text)] text-[var(--yh-text)] font-medium"
-                        : "border-transparent text-[var(--yh-muted)] hover:text-[var(--yh-text)]"
+                    className={`px-2 py-3 min-h-[48px] inline-flex items-center mono text-[11px] tracking-[0.16em] uppercase whitespace-nowrap transition-colors duration-[var(--duration-exit)] ease-[var(--ease-out)] ${
+                      isActive
+                        ? "text-[var(--yh-text)] font-medium"
+                        : "text-[var(--yh-muted)] hover:text-[var(--yh-text)]"
                     }`}
                   >
                     {label}
                   </button>
                 );
               })}
+              {inkRail.ready && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] bg-[var(--yh-text)] transition-[transform,width] duration-[280ms] ease-[var(--ease-out)]"
+                  style={{
+                    width: inkRail.width,
+                    transform: `translate3d(${inkRail.left}px, 0, 0)`,
+                  }}
+                />
+              )}
             </div>
             <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[var(--yh-bg)] to-transparent lg:hidden" />
           </div>
@@ -480,7 +510,7 @@ export default function HomeClient({ posts, categories: dbCategories }: { posts:
                         )}
                         <div className={`grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12 ${desc ? "" : "mt-5"}`}>
                           {group.posts.slice(0, HOME_GROUP_LIMIT).map((post, idx) => (
-                            <ArticleCard key={post.id} post={post} index={idx} />
+                            <ArticleCard key={post.id} post={post} index={idx} readProgress={readMarks[post.id]} />
                           ))}
                         </div>
                       </div>
@@ -490,7 +520,7 @@ export default function HomeClient({ posts, categories: dbCategories }: { posts:
               ) : (
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
                   {gridPosts.map((post, idx) => (
-                    <ArticleCard key={post.id} post={post} index={Math.min(idx, 8)} />
+                    <ArticleCard key={post.id} post={post} index={Math.min(idx, 8)} readProgress={readMarks[post.id]} />
                   ))}
                 </div>
               )}

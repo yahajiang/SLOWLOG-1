@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLang } from "@/lib/lang-context";
 import { useSiteSettings } from "@/lib/settings-context";
 import { pickTagline } from "@/lib/taglines";
+import { BackToTop } from "@/components/BackToTop";
 
 const DEFAULT_GITHUB_URL = "https://github.com/yahajiang/slowlog";
 
@@ -15,9 +16,8 @@ function GitHubMark() {
   );
 }
 
-export function Footer() {
+export function Footer({ backToTopBottom = 24 }: { backToTopBottom?: number } = {}) {
   const { t, lang } = useLang();
-  const [showTop, setShowTop] = useState(false);
   const [tagline, setTagline] = useState(t.footerTagline);
   const settings = useSiteSettings();
   const siteName = settings.siteName || "慢日志";
@@ -27,23 +27,6 @@ export function Footer() {
   const hasGithubInSocial = socialLinks.some(
     (s) => /github/i.test(s.name) || /github\.com/i.test(s.url)
   );
-
-  useEffect(() => {
-    let raf = 0;
-    const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const next = window.scrollY > 400;
-        setShowTop((prev) => (prev === next ? prev : next));
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, []);
 
   useEffect(() => {
     setTagline(pickTagline(lang));
@@ -94,21 +77,22 @@ export function Footer() {
               </a>
             </span>
           ))}
+          <span className="hidden sm:inline-flex items-center gap-3">
+            <span className="opacity-35">·</span>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent("sl-open-shortcuts"))}
+              className="inline-flex items-center gap-1 min-h-[48px] hover:text-[var(--yh-text)] transition-colors"
+              title={lang === "zh" ? "查看键盘快捷键 (?)" : "Keyboard shortcuts (?)"}
+            >
+              <span>?</span>
+              <span>{lang === "zh" ? "快捷键" : "Keys"}</span>
+            </button>
+          </span>
         </div>
       </div>
 
-      {showTop && (
-        <button
-          type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-6 right-6 w-12 h-12 rounded-none glass-surface text-[var(--yh-muted)] hover:text-[var(--yh-text)] border hover:border-[var(--yh-muted)] flex items-center justify-center transition-colors duration-[var(--duration-normal)] z-40 animate-[fadeIn_0.3s_var(--ease-out)]"
-          aria-label="Back to top"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M8 12V4M4 7l4-4 4 4" />
-          </svg>
-        </button>
-      )}
+      <BackToTop bottomOffset={backToTopBottom} />
     </footer>
   );
 }
