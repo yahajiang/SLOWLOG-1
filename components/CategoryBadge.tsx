@@ -12,9 +12,9 @@ export const CategoryBadge = memo(function CategoryBadge({
   const { t } = useLang();
   return (
     <span
-      className={`art-${category} inline-block px-2.5 py-0.5 text-[10px] font-semibold tracking-widest uppercase rounded-none border`}
+      className={`art-${category} inline-flex items-center whitespace-nowrap shrink-0 px-2 py-0.5 mono text-[10px] font-medium tracking-[0.16em] uppercase rounded-none`}
       style={{
-        backgroundColor: "var(--ap)", color: "var(--ai)", borderColor: "var(--aw)",
+        backgroundColor: "var(--ap)", color: "var(--ai)",
       }}
     >
       {catLabel(category, t)}

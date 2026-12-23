@@ -2,6 +2,7 @@ import { prisma } from "./prisma"
 import { unstable_cache, revalidateTag, revalidatePath } from "next/cache"
 import type { ContentCategory } from "./categories"
 import { slugifyHeading, dedupeHeadingId } from "./headings"
+import { loadDevBackup } from "./dev-backup"
 
 // 前台列表常量（client 组件请从 lib/list-constants 引入，勿直接 import 本文件）
 export { FRONT_PAGE_SIZE_MAX, HOME_GROUP_LIMIT } from "./list-constants"
@@ -124,18 +125,33 @@ export function publicPostWhere(now = new Date()) {
  *    旧行为会让数据库故障表现为"站点没有内容"，运维侧完全无从察觉。
  */
 const IS_BUILD_PHASE = process.env.NEXT_PHASE === "phase-production-build"
+const IS_DEV = process.env.NODE_ENV === "development"
 
-async function degrade<T>(fn: () => Promise<T>, fallback: T, ctx: string): Promise<T> {
+async function degrade<T>(fn: () => Promise<T>, fallback: T | (() => T), ctx: string): Promise<T> {
   try {
     return await fn()
   } catch (e) {
-    if (!IS_BUILD_PHASE) throw e
-    console.warn(
-      `[posts] ${ctx} 构建期降级（数据库不可达）:`,
-      e instanceof Error ? e.message : e
-    )
-    return fallback
+    if (IS_BUILD_PHASE) {
+      console.warn(
+        `[posts] ${ctx} 构建期降级（数据库不可达）:`,
+        e instanceof Error ? e.message : e
+      )
+      return typeof fallback === "function" ? (fallback as () => T)() : fallback
+    }
+    if (IS_DEV && loadDevBackup()) {
+      return typeof fallback === "function" ? (fallback as () => T)() : fallback
+    }
+    throw e
   }
+}
+
+function devBackupPublicPosts(): PostDTO[] {
+  const b = loadDevBackup()
+  if (!b) return []
+  return b.posts
+    .filter((r) => isPublicPost(r))
+    .sort((a, bRow) => new Date(bRow.publishedAt || bRow.createdAt).getTime() - new Date(a.publishedAt || a.createdAt).getTime())
+    .map(mapPost)
 }
 
 function scheduledGuard(row: any) {
@@ -241,7 +257,7 @@ export async function getAllPosts(opts?: { status?: string; locale?: string }) {
       const rows = await getCachedPostRows(where.status)
       return rows.map(mapPost)
     },
-    [] as PostDTO[],
+    () => (IS_DEV ? devBackupPublicPosts() : ([] as PostDTO[])),
     "getAllPosts"
   )
 }
@@ -327,7 +343,23 @@ export async function getPostsPage(opts: {
       }
       return { items: rows, total, page, pageSize, totalPages }
     },
-    { items: [], total: 0, page: requested, pageSize, totalPages: 1 },
+    () => {
+      if (!IS_DEV) return { items: [], total: 0, page: requested, pageSize, totalPages: 1 }
+      let list = devBackupPublicPosts()
+      if (tag) list = list.filter((p) => p.tags.some((tg) => tg.toLowerCase() === tag.toLowerCase()))
+      if (category) list = list.filter((p) => p.category === category || p.categoryName === category)
+      if (q.trim()) {
+        const ql = q.trim().toLowerCase()
+        list = list.filter((p) =>
+          [p.title, p.titleZh, p.excerpt, p.excerptZh, p.category, p.categoryName]
+            .some((v) => String(v || "").toLowerCase().includes(ql))
+        )
+      }
+      const total = list.length
+      const totalPages = Math.max(1, Math.ceil(total / pageSize))
+      const page = Math.min(requested, totalPages)
+      return { items: list.slice((page - 1) * pageSize, page * pageSize), total, page, pageSize, totalPages }
+    },
     "getPostsPage"
   )
 }
@@ -361,7 +393,25 @@ export async function getArchiveStats() {
         latestAt: latest ? new Date(latest).toISOString() : null,
       }
     },
-    { postCount: 0, yearCount: 0, categoryCount: 0, latestAt: null as string | null },
+    () => {
+      if (!IS_DEV) return { postCount: 0, yearCount: 0, categoryCount: 0, latestAt: null as string | null }
+      const list = devBackupPublicPosts()
+      const years = new Set<number>()
+      const cats = new Set<string>()
+      let latest = 0
+      for (const r of list) {
+        const d = r.publishedAt || r.createdAt
+        if (d) {
+          const t = new Date(d)
+          if (!Number.isNaN(t.getTime())) {
+            years.add(t.getFullYear())
+            latest = Math.max(latest, t.getTime())
+          }
+        }
+        if (r.category) cats.add(r.category)
+      }
+      return { postCount: list.length, yearCount: years.size, categoryCount: cats.size, latestAt: latest ? new Date(latest).toISOString() : null }
+    },
     "getArchiveStats"
   )
 }
@@ -390,7 +440,19 @@ export async function getRelatedTags(tag: string, limit = 10): Promise<string[]>
         .slice(0, limit)
         .map(([k]) => k);
     },
-    [] as string[],
+    () => {
+      if (!IS_DEV) return [] as string[];
+      const freq = new Map<string, number>();
+      for (const p of devBackupPublicPosts()) {
+        if (!p.tags.some((tg) => tg.toLowerCase() === tag.toLowerCase())) continue;
+        for (const tg of p.tags) {
+          const key = String(tg).trim();
+          if (!key || key.toLowerCase() === tag.toLowerCase()) continue;
+          freq.set(key, (freq.get(key) || 0) + 1);
+        }
+      }
+      return [...freq.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit).map(([k]) => k);
+    },
     "getRelatedTags"
   );
 }
@@ -401,7 +463,7 @@ export async function getPostBySlug(slug: string) {
       const row = await prisma.post.findUnique({ where: { slug }, include: { category: true } })
       return scheduledGuard(row)
     },
-    null,
+    () => (IS_DEV ? devBackupPublicPosts().find((p) => p.slug === slug) ?? null : null),
     `getPostBySlug(${slug})`
   )
 }
@@ -412,7 +474,7 @@ export async function getPostById(id: string) {
       const row = await prisma.post.findUnique({ where: { id }, include: { category: true } })
       return scheduledGuard(row)
     },
-    null,
+    () => (IS_DEV ? devBackupPublicPosts().find((p) => p.id === id) ?? null : null),
     `getPostById(${id})`
   )
 }
@@ -424,7 +486,7 @@ export async function getFeaturedPost() {
       if (!row) return null
       return mapPost(row)
     },
-    null,
+    () => (IS_DEV ? devBackupPublicPosts().find((p) => p.featured) ?? null : null),
     "getFeaturedPost"
   )
 }
@@ -435,7 +497,7 @@ export async function getAllPostSlugs() {
       const rows = await prisma.post.findMany({ where: publicPostWhere(), select: { slug: true } })
       return rows.map((r) => r.slug)
     },
-    [] as string[],
+    () => (IS_DEV ? devBackupPublicPosts().map((p) => p.slug) : ([] as string[])),
     "getAllPostSlugs"
   )
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { incrementViewCount, isPublicPost } from "@/lib/posts"
 import { prisma } from "@/lib/prisma"
+import { loadDevBackup } from "@/lib/dev-backup"
 
 export const dynamic = "force-dynamic"
 
@@ -59,6 +60,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     await incrementViewCount(id)
     return NextResponse.json({ ok: true, counted: true })
   } catch {
+    if (loadDevBackup()) return NextResponse.json({ ok: true, counted: false })
     return NextResponse.json({ ok: false }, { status: 500 })
   }
 }

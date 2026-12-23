@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SlowLog · 慢日志 — 网站视觉与架构展板</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #fefdfa;
+      --surface: rgba(254, 253, 250, 0.78);
+      --card: #ffffff;
+      --text: #1c1c1e;
+      --muted: #6e6e73;
+      --border: #e5e5e7;
+      --accent: #4a6fb5;
+      --accent: oklch(0.55 0.15 250);
+      --code-bg: #1a1816;
+      --code-text: #edeae4;
+      --shadow: 0 20px 56px -16px rgba(20, 17, 13, 0.12);
+    }
+    .dark {
+      color-scheme: dark;
+      --bg: #14110d;
+      --surface: rgba(20, 17, 13, 0.74);
+      --card: #1c1915;
+      --text: #e8e4dc;
+      --muted: #8e8478;
+      --border: #2c2a26;
+      --accent: #8ea6e8;
+      --accent: oklch(0.78 0.13 250);
+      --code-bg: #0f0d0a;
+      --code-text: #e8e4dc;
+      --shadow: 0 24px 60px -14px rgba(0, 0, 0, 0.55);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.06;
+      background-image: radial-gradient(circle at 18% 25%, rgba(74, 111, 181, 0.22), transparent 52%),
+                        radial-gradient(circle at 82% 72%, rgba(201, 169, 138, 0.24), transparent 50%);
+    }
+    .serif { font-family: "Cormorant Garamond", "Noto Serif SC", Georgia, "Songti SC", serif; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--surface);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      backdrop-filter: blur(24px) saturate(140%);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: inherit; }
+    .mark {
+      width: 26px; height: 26px; border-radius: 9999px;
+      background: var(--text); color: var(--bg);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-style: italic; font-size: 13px;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 16px; }
+    .nav-link {
+      font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--muted); text-decoration: none; transition: color 0.18s;
+    }
+    .nav-link:hover { color: var(--text); }
+    .btn-ghost {
+      background: transparent; border: 1px solid var(--border); color: var(--text);
+      padding: 7px 14px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+      cursor: pointer; transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    section { padding: 68px 0; border-bottom: 1px solid var(--border); }
+    .kicker {
+      font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 14px;
+    }
+    h1 { font-size: clamp(36px, 5vw, 56px); font-weight: 600; line-height: 1.12; letter-spacing: -0.025em; }
+    h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; margin-bottom: 12px; }
+    .lead { font-size: 16px; color: var(--muted); max-width: 680px; margin-top: 18px; line-height: 1.85; }
+
+    .hero-grid { display: grid; grid-template-columns: 1.35fr 0.95fr; gap: 48px; align-items: center; }
+    @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+
+    .metrics {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+      background: var(--border); border: 1px solid var(--border); margin-top: 42px;
+    }
+    @media (max-width: 640px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); padding: 20px 22px; }
+    .metric-val { font-size: 28px; font-weight: 600; line-height: 1.2; margin-top: 6px; }
+    .metric-lbl { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+
+    .mockup {
+      border: 1px solid var(--border); background: var(--card); box-shadow: var(--shadow);
+      padding: 20px; position: relative;
+    }
+    .mockup-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--border);
+      font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
+    }
+    .glass-demo {
+      margin-top: 18px; padding: 18px 20px; border: 1px solid var(--border);
+      background: var(--surface);
+      -webkit-backdrop-filter: blur(28px) saturate(140%);
+      backdrop-filter: blur(28px) saturate(140%);
+    }
+
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 28px; }
+    @media (max-width: 960px) { .grid-5 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .grid-5 { grid-template-columns: 1fr; } }
+    .swatch { border: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .swatch-art { aspect-ratio: 16/10; position: relative; border: 1px solid rgba(0,0,0,0.06); overflow: hidden; }
+    .swatch-art::after {
+      content: attr(data-code); position: absolute; left: 10px; bottom: 8px;
+      font-family: "JetBrains Mono", monospace; font-size: 9px; letter-spacing: 0.18em; opacity: 0.45;
+    }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 28px; }
+    @media (max-width: 860px) { .grid-3 { grid-template-columns: 1fr; } }
+    .pillar { border-top: 1px solid var(--border); padding-top: 18px; }
+    .pillar h3 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+    .pillar p { font-size: 13.5px; color: var(--muted); line-height: 1.8; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 18px; border-bottom: 1px solid var(--border); margin-top: 24px; }
+    .tab {
+      background: none; border: none; border-bottom: 1.5px solid transparent;
+      padding: 12px 2px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--muted); cursor: pointer; transition: color 0.18s, border-color 0.18s;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 600; }
+    .essay-list { margin-top: 8px; }
+    .essay-row {
+      display: grid; grid-template-columns: 74px 1fr auto; gap: 16px; align-items: baseline;
+      padding: 15px 0; border-bottom: 1px solid var(--border);
+    }
+    @media (max-width: 640px) { .essay-row { grid-template-columns: 1fr; gap: 4px; } }
+    .essay-title { font-size: 17px; font-weight: 600; }
+    .essay-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+    .infra-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 28px; }
+    @media (max-width: 760px) { .infra-grid { grid-template-columns: 1fr; } }
+    .infra-card {
+      border: 1px solid var(--border); padding: 22px; background: var(--card);
+      display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit;
+      transition: border-color 0.2s;
+    }
+    .infra-card:hover { border-color: var(--accent); }
+    .tag-pill {
+      display: inline-block; align-self: flex-start; font-size: 10px; letter-spacing: 0.14em;
+      text-transform: uppercase; padding: 2px 8px; border: 1px solid var(--border); color: var(--muted);
+    }
+
+    footer { padding: 36px 0 56px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/">
+        <span class="mark serif">S</span>
+        <span style="font-weight:600;font-size:15px;letter-spacing:-0.01em">慢日志</span>
+        <span class="mono" style="font-size:11px;letter-spacing:0.16em;color:var(--muted)">· EXHIBITION BOARD</span>
+      </a>
+      <div class="nav-actions">
+        <a class="nav-link mono" href="#philosophy">理念</a>
+        <a class="nav-link mono" href="#system">色盘封面</a>
+        <a class="nav-link mono" href="#catalog">13 篇策展</a>
+        <a class="nav-link mono" href="#infra">部署与开源</a>
+        <button id="themeBtn" class="btn-ghost mono" type="button">夜墨模式</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- HERO -->
+    <section>
+      <div class="hero-grid">
+        <div>
+          <p class="kicker mono">SLOWLOG · VERSION 0.6 · EXHIBITION BOARD</p>
+          <h1 class="serif">慢下来，<br />写点值得读的东西。</h1>
+          <p class="lead">
+            一套以<strong>书卷编辑风</strong>与<strong>和纸高模糊磨砂</strong>重构的个人博客与写作工作室。
+            四端同构（桌面 / 移动 / 平板 / 后台）、三轴确定性版画封面、零外依中文拼音 ⌘K 检索、独立深墨代码块与零跳动动效工程。
+          </p>
+          <div style="margin-top:26px;display:flex;gap:14px;flex-wrap:wrap">
+            <a class="btn-ghost mono" style="background:var(--text);color:var(--bg);border-color:var(--text);text-decoration:none" href="/">进入站点 →</a>
+            <a class="btn-ghost mono" style="text-decoration:none" href="https://github.com/yahajiang/SLOWLOG-1" target="_blank" rel="noopener">开源仓库 SLOWLOG-1</a>
+            <a class="btn-ghost mono" style="text-decoration:none" href="https://github.com/yahajiang/slowlog" target="_blank" rel="noopener">完整仓 slowlog</a>
+          </div>
+        </div>
+
+        <div class="mockup">
+          <div class="mockup-bar mono">
+            <span>慢日志 · SLOWLOG</span>
+            <span>⌘K · ☾ · EN</span>
+          </div>
+          <p class="mono" style="font-size:10px;letter-spacing:0.16em;color:var(--accent);text-transform:uppercase">设计 · 推荐 · 01 / 04</p>
+          <p class="serif" style="font-size:24px;font-weight:600;line-height:1.28;margin-top:8px">纸感与留白：为什么屏幕也需要呼吸</p>
+          <p style="font-size:13px;color:var(--muted);margin-top:8px">暖纸底色、直角发丝线与高模糊磨砂顶栏，让阅读重新安静下来。</p>
+          <div class="glass-demo">
+            <p class="mono" style="font-size:10px;letter-spacing:0.16em;color:var(--muted);text-transform:uppercase">Frosted Washi Optics</p>
+            <p style="font-size:12.5px;margin-top:4px;color:var(--text)">backdrop-filter: blur(22px–32px) saturate(140%) + 1px 暖光内描边</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><div class="metric-lbl mono">Curated Essays</div><div class="metric-val serif">13 篇</div></div>
+        <div class="metric"><div class="metric-lbl mono">Content Families</div><div class="metric-val serif">5 大板块</div></div>
+        <div class="metric"><div class="metric-lbl mono">Shared JS Bundle</div><div class="metric-val mono" style="font-size:24px">103 kB</div></div>
+        <div class="metric"><div class="metric-lbl mono">Cover Matrix</div><div class="metric-val mono" style="font-size:24px">8×8×8</div></div>
+      </div>
+    </section>
+
+    <!-- PHILOSOPHY -->
+    <section id="philosophy">
+      <p class="kicker mono">01 · DESIGN PILLARS</p>
+      <h2 class="serif">化繁入简的六项设计纪律</h2>
+      <div class="grid-3">
+        <div class="pillar">
+          <h3 class="serif">暖纸与夜墨双色系</h3>
+          <p>日间 #FEFDFA 暖纸叠细纤维微噪；夜间切入 #14110D 暖黑墨纸。代码块拥有独立深墨色盘（--code-bg），日夜双版绝不反相刺眼。</p>
+        </div>
+        <div class="pillar">
+          <h3 class="serif">和纸轻微高模糊</h3>
+          <p>吸顶顶栏、分类条、⌘K 搜索浮层、续读提示条与画廊灯箱统一高模糊微增饱和磨砂，内容滚过如隔半透明宣纸。</p>
+        </div>
+        <div class="pillar">
+          <h3 class="serif">无框编辑排印</h3>
+          <p>卸下卡片厚边框、投影与封面左上角贴纸，三列舒展留白；Noto Serif SC 领衔标题，17px / 1.9 行距专供深度阅读。</p>
+        </div>
+        <div class="pillar">
+          <h3 class="serif">零跳动动效工程</h3>
+          <p>路由纯淡入不劫持 sticky/fixed；Hero 切篇锁定最小高度、分类先淡出后替换、CSS Grid 折展目录、归档圆点像素锁线。</p>
+        </div>
+        <div class="pillar">
+          <h3 class="serif">全站 ⌘K 拼音检索</h3>
+          <p>零外部搜索引擎，支持中文/英文/全拼/首字母匹配文章、分类与随想，键盘上下自动滚入视野并按端自动路由。</p>
+        </div>
+        <div class="pillar">
+          <h3 class="serif">画廊灯箱与续读齐平</h3>
+          <p>正文图片自动成组支持 ←/→ 翻阅与双击缩放；桌面与移动端均支持阅读进度记忆、一键复制/分享文章与小节锚点。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLOR & COVER SYSTEM -->
+    <section id="system">
+      <p class="kicker mono">02 · FIVE FAMILIES & GENERATIVE COVERS</p>
+      <h2 class="serif">五族色盘与静态版画封面系统</h2>
+      <p class="lead">分类决定纸色与墨色，标题哈希决定 8 套构图骨架，主标签决定 8 枚签名章。关闭常驻晃动，像装帧静物版画一样沉静。</p>
+      <div class="grid-5">
+        <div class="swatch">
+          <div class="swatch-art" style="background:#F5F3EF;color:#3A332E" data-code="DSN · GRD">
+            <div style="position:absolute;left:14%;top:22%;width:30%;height:46%;border:1px solid #3A332E;opacity:.28"></div>
+            <div style="position:absolute;right:16%;top:26%;width:24px;height:24px;border:1.5px solid #C9A98A"></div>
+          </div>
+          <div><div class="serif" style="font-weight:600;font-size:17px">设计 · Design</div><div class="mono" style="font-size:10px;color:var(--muted)">#F5F3EF / #C9A98A · 3 篇</div></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-art" style="background:#EAF0F5;color:#30333A" data-code="BLD · HEX">
+            <div style="position:absolute;left:12%;top:28%;width:44%;height:6px;background:#7A9CC2;opacity:.4"></div>
+            <div style="position:absolute;left:12%;top:44%;width:32%;height:6px;background:#30333A;opacity:.18"></div>
+            <div style="position:absolute;right:16%;top:24%;width:26px;height:26px;border:1.5px solid #7A9CC2;transform:rotate(45deg)"></div>
+          </div>
+          <div><div class="serif" style="font-weight:600;font-size:17px">开发 · Build</div><div class="mono" style="font-size:10px;color:var(--muted)">#EAF0F5 / #7A9CC2 · 3 篇</div></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-art" style="background:#F4F2F8;color:#332F3B" data-code="LAB · CIR">
+            <div style="position:absolute;right:18%;top:18%;width:42px;height:42px;border-radius:999px;border:1.5px dashed #332F3B;opacity:.35"></div>
+            <div style="position:absolute;right:29%;top:32%;width:14px;height:14px;border-radius:999px;border:1.5px solid #8F7CBE"></div>
+          </div>
+          <div><div class="serif" style="font-weight:600;font-size:17px">实验 · Lab</div><div class="mono" style="font-size:10px;color:var(--muted)">#F4F2F8 / #8F7CBE · 3 篇</div></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-art" style="background:#EEF2EE;color:#2E3A35" data-code="FND · GRD">
+            <div style="position:absolute;inset:16%;border:1px solid #2E3A35;opacity:.22"></div>
+            <div style="position:absolute;left:24%;top:34%;width:22px;height:22px;border:1.5px solid #7AA88A"></div>
+          </div>
+          <div><div class="serif" style="font-weight:600;font-size:17px">发现 · Found</div><div class="mono" style="font-size:10px;color:var(--muted)">#EEF2EE / #7AA88A · 2 篇</div></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-art" style="background:#FDF0E6;color:#3A3330" data-code="LOG · WAV">
+            <div style="position:absolute;left:0;top:0;bottom:0;width:16%;border-right:1px solid #E8A07A;opacity:.5"></div>
+            <div style="position:absolute;right:16%;top:30%;width:32px;height:1.5px;background:#E8A07A"></div>
+            <div style="position:absolute;right:16%;top:46%;width:20px;height:1.5px;background:#3A3330;opacity:.3"></div>
+          </div>
+          <div><div class="serif" style="font-weight:600;font-size:17px">记录 · Log</div><div class="mono" style="font-size:10px;color:var(--muted)">#FDF0E6 / #E8A07A · 2 篇</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13 CURATED ESSAYS -->
+    <section id="catalog">
+      <p class="kicker mono">03 · CURATED CATALOG</p>
+      <h2 class="serif">首期 13 篇原创策展目录</h2>
+      <div class="tabs" id="catTabs">
+        <button class="tab mono active" data-cat="All">全部 (13)</button>
+        <button class="tab mono" data-cat="Design">设计 (3)</button>
+        <button class="tab mono" data-cat="Build">开发 (3)</button>
+        <button class="tab mono" data-cat="Lab">实验 (3)</button>
+        <button class="tab mono" data-cat="Found">发现 (2)</button>
+        <button class="tab mono" data-cat="Log">记录 (2)</button>
+      </div>
+      <div class="essay-list" id="essayList"></div>
+    </section>
+
+    <!-- DEPLOYMENT & OPEN SOURCE -->
+    <section id="infra" style="border-bottom:none">
+      <p class="kicker mono">04 · DEPLOYMENT & DUAL REPOSITORY</p>
+      <h2 class="serif">托管、数据库与双仓开源拓扑</h2>
+      <p class="lead">生产代码自动部署于 Vercel，数据持久化在 Neon PostgreSQL；通过安全清洗脚本一键同步私人全量仓与纯净开源仓。</p>
+      <div class="infra-grid">
+        <a class="infra-card" href="https://vercel.com/yahajiang1/slowlog" target="_blank" rel="noopener">
+          <span class="tag-pill mono">Deployment · Vercel</span>
+          <h3 class="serif" style="font-size:20px;margin-top:4px">Vercel 边缘部署平台</h3>
+          <p style="font-size:13px;color:var(--muted)">Next.js 15 App Router 自动构建、60s ISR 增量再生与全球 CDN 分发。</p>
+          <span class="mono" style="font-size:11px;color:var(--accent);margin-top:4px">vercel.com/yahajiang1/slowlog →</span>
+        </a>
+        <a class="infra-card" href="https://console.neon.tech/app/projects/purple-king-03942701/branches/br-solitary-rain-b3lahzla" target="_blank" rel="noopener">
+          <span class="tag-pill mono">Database · Neon PostgreSQL</span>
+          <h3 class="serif" style="font-size:20px;margin-top:4px">Neon Serverless 数据库</h3>
+          <p style="font-size:13px;color:var(--muted)">6 张零枚举核心表（User / Category / Post / Note / Media / Setting），驱动适配器直连。</p>
+          <span class="mono" style="font-size:11px;color:var(--accent);margin-top:4px">purple-king-03942701 · br-solitary-rain →</span>
+        </a>
+        <a class="infra-card" href="https://github.com/yahajiang/slowlog" target="_blank" rel="noopener">
+          <span class="tag-pill mono">Repository · Full With Data</span>
+          <h3 class="serif" style="font-size:20px;margin-top:4px">GitHub · slowlog（带数据）</h3>
+          <p style="font-size:13px;color:var(--muted)">包含完整源码、13 篇策展备份快照（backups/）、Markdown 导出与内部设计审查记录。</p>
+          <span class="mono" style="font-size:11px;color:var(--accent);margin-top:4px">github.com/yahajiang/slowlog →</span>
+        </a>
+        <a class="infra-card" href="https://github.com/yahajiang/SLOWLOG-1" target="_blank" rel="noopener">
+          <span class="tag-pill mono">Open Source · Clean Template · GPL-3.0</span>
+          <h3 class="serif" style="font-size:20px;margin-top:4px">GitHub · SLOWLOG-1（不带数据）</h3>
+          <p style="font-size:13px;color:var(--muted)">经 git-filter-repo 全历史与工作树双审计清洗，零个人备份与敏感文档，开箱即用。</p>
+          <span class="mono" style="font-size:11px;color:var(--accent);margin-top:4px">github.com/yahajiang/SLOWLOG-1 →</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap mono">
+    <span>SlowLog · 慢日志 v0.6.0 — 慢下来，写点值得读的东西。</span>
+    <span>© 2026 Yahajiang · GPL-3.0</span>
+  </footer>
+
+  <script>
+    const ESSAYS = [
+      { cat: "Design", date: "12-20", min: "7 min", title: "纸感与留白：为什么屏幕也需要呼吸", sub: "暖纸底色、直角发丝线与留白秩序" },
+      { cat: "Design", date: "12-14", min: "6 min", title: "克制的秩序：用哈希规则为每篇文章生成版画封面", sub: "分类定纸色 × 标签定签名章 × 标题定构图" },
+      { cat: "Design", date: "12-06", min: "6 min", title: "夜灯下的墨纸：暗色模式不该只是把白色反相", sub: "暖黑底色与独立深墨代码块色盘" },
+      { cat: "Build", date: "12-19", min: "8 min", title: "一套代码，四种呼吸：慢日志多端同构架构手记", sub: "桌面 / 移动 / 平板 / 后台四棵路由树" },
+      { cat: "Build", date: "12-12", min: "7 min", title: "克制的动效工程：如何彻底消除页面切换时的位置跳动", sub: "纯淡入转场、Hero 锁高与 Grid 折展" },
+      { cat: "Build", date: "12-03", min: "6 min", title: "从编辑器到纸面：富文本 JSON 契约与静态排印渲染", sub: "ProseMirror AST 白名单安全渲染" },
+      { cat: "Lab", date: "12-17", min: "6 min", title: "轻量级中文拼音检索：零外部依赖的 ⌘K 搜索实验", sub: "全拼与首字母实时打分 + 键盘无障碍" },
+      { cat: "Lab", date: "12-10", min: "5 min", title: "和纸磨砂光学：用 CSS 高模糊与微增饱和模拟宣纸质感", sub: "backdrop-filter 模糊半径与 1px 内高光调校" },
+      { cat: "Lab", date: "12-01", min: "6 min", title: "目录蓝轨的几何学：让阅读进度条与章节重心严丝合缝", sub: "尾段动态扫掠判定线与行中心吸附" },
+      { cat: "Found", date: "12-15", min: "5 min", title: "在喧嚣的互联网里，寻找那些安静的个人网站", sub: "手工独立博客与数字花园的长期主义" },
+      { cat: "Found", date: "12-04", min: "5 min", title: "衬线与等宽的二重奏：我珍藏的排印工具与字体样本", sub: "Noto Serif SC × Cormorant × JetBrains Mono × OKLCH" },
+      { cat: "Log", date: "12-18", min: "5 min", title: "慢下来，写点值得被反复打开的文字", sub: "清空旧草稿重新出发的写作整理仪式" },
+      { cat: "Log", date: "12-08", min: "4 min", title: "台灯、方格本与深夜的整理癖", sub: "纸面草图与数字空间断舍离" },
+    ];
+    const listEl = document.getElementById("essayList");
+    const tabsEl = document.getElementById("catTabs");
+    function render(cat) {
+      const items = cat === "All" ? ESSAYS : ESSAYS.filter((e) => e.cat === cat);
+      listEl.innerHTML = items.map((e) => `
+        <div class="essay-row">
+          <span class="mono" style="font-size:11px;color:var(--muted)">${e.date}</span>
+          <div>
+            <div class="essay-title serif">${e.title}</div>
+            <div class="essay-sub">${e.sub}</div>
+          </div>
+          <span class="mono" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted)">${e.cat} · ${e.min}</span>
+        </div>
+      `).join("");
+    }
+    tabsEl.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-cat]");
+      if (!btn) return;
+      tabsEl.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      render(btn.dataset.cat);
+    });
+    render("All");
+
+    const themeBtn = document.getElementById("themeBtn");
+    themeBtn.addEventListener("click", () => {
+      const dark = document.documentElement.classList.toggle("dark");
+      themeBtn.textContent = dark ? "暖纸模式" : "夜墨模式";
+    });
+  </script>
+</body>
+</html>

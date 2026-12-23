@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { BrandMark } from "@/components/ui/Panel"
-import { ChevronRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { SiteBrand } from "@/components/SiteBrand";
 import { Footer } from "@/components/Footer";
-import { CategoryBadge } from "@/components/CategoryBadge";
 import { Pagination } from "@/components/Pagination";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { SearchButton } from "@/components/SearchButton";
 import { useLang } from "@/lib/lang-context";
 import { catLabel } from "@/components/HomeClient";
@@ -21,7 +21,6 @@ export type TagItem = {
   date: string;
 };
 
-// 标签聚合页客户端：TAG 刊头 + 分类分布（本地化徽章）+ 相关标签 + 行列表
 export function TagClient({
   tagName,
   items,
@@ -40,81 +39,61 @@ export function TagClient({
   const { t, lang } = useLang();
   const zh = lang === "zh";
 
-  const catCounts = new Map<string, number>();
-  for (const p of items) catCounts.set(p.category, (catCounts.get(p.category) || 0) + 1);
-
   return (
     <div className="min-h-screen flex flex-col bg-[var(--yh-bg)]">
-      {/* 顶栏：与归档同款语言 */}
-      <div className="sticky top-0 z-40 h-[53px] bg-[var(--yh-bg)]/80 backdrop-blur-xl border-b border-[var(--yh-border)]">
-        <div className="w-full max-w-[min(70%,1600px)] mx-auto px-6 h-full flex items-center justify-between">
-          <Link href="/" className="inline-flex items-center gap-2 min-h-[48px] hover:opacity-60 transition-opacity">
-            <BrandMark />
-            <span className="flex items-baseline gap-1">
-              <span className="font-semibold text-[15px] tracking-tight">慢日志</span>
-              <span className="mono text-[12px] tracking-[0.14em] uppercase">· SLOWLOG</span>
-            </span>
-          </Link>
-          <div className="flex items-center gap-3">
+      <div className="sticky top-0 z-40 h-[56px] glass-bar border-b">
+        <div className="w-full max-w-[min(92%,1200px)] 2xl:max-w-[min(72%,1520px)] mx-auto px-6 h-full flex items-center justify-between">
+          <SiteBrand className="inline-flex items-center gap-2.5 min-h-[48px] hover:opacity-65 transition-opacity" />
+          <div className="flex items-center gap-1">
             <SearchButton />
-            <LanguageSwitcher />
+            <ThemeToggle />
+            <LanguageSwitcher ghost />
+            <span aria-hidden className="w-px h-4 bg-[var(--yh-border)]/80 mx-1" />
             <Link
               href="/archive"
-              className="mono inline-flex items-center min-h-[48px] text-[12px] tracking-[0.14em] uppercase text-[var(--yh-muted)] hover:text-[var(--yh-text)] transition-colors border border-[var(--yh-border)] px-3 py-[5px] bg-[var(--dash-card)] rounded-none"
+              className="mono inline-flex items-center gap-1.5 min-h-[48px] px-2 text-[11px] tracking-[0.14em] uppercase text-[var(--yh-muted)] hover:text-[var(--yh-text)] transition-colors"
             >
-              {zh ? "归档" : "Archive"}
+              <ArrowLeft className="w-3.5 h-3.5 stroke-[1.6]" />
+              <span className="hidden sm:inline">{zh ? "归档" : "Archive"}</span>
             </Link>
           </div>
         </div>
       </div>
 
-      {/* 刊头：TAG 眉题 + 大号衬线标签 + 分类分布 + 相关标签 */}
-      <main className="flex-1">
-      <div className="w-full max-w-[min(70%,1600px)] mx-auto px-6 pt-8 pb-6">
-        <p className="mono text-[10px] tracking-[0.24em] uppercase text-[var(--yh-accent)]">
-          Tag · {zh ? "标签聚合" : "Collection"}
-        </p>
-        <h1 className="serif text-[38px] font-semibold tracking-tight mt-2 leading-tight">
-          <span className="text-[var(--yh-accent)] mr-1">#</span>
-          {tagName}
-        </h1>
-        <p className="mono text-[11px] tracking-wide text-[var(--yh-muted)] mt-2">
-          {zh ? `${total} 篇文章` : `${total} ${total === 1 ? "post" : "posts"}`}
-          {totalPages > 1 && ` · ${t.pageStatus(page, totalPages)}`}
-        </p>
+      <main id="main-content" className="flex-1">
+        <div className="w-full max-w-[min(92%,1200px)] 2xl:max-w-[min(72%,1520px)] mx-auto px-6 pt-12 pb-8">
+          <p className="mono text-[10px] tracking-[0.22em] uppercase text-[var(--yh-muted)]/80">
+            Tag · {zh ? "标签索引" : "Collection"}
+          </p>
+          <h1 className="serif text-[36px] md:text-[42px] font-semibold tracking-tight mt-2.5 leading-tight">
+            <span className="text-[var(--yh-accent)] mr-1">#</span>
+            {tagName}
+          </h1>
+          <p className="mono text-[11px] tracking-wide text-[var(--yh-muted)] mt-3">
+            {zh ? `${total} 篇文章` : `${total} ${total === 1 ? "post" : "posts"}`}
+            {totalPages > 1 && ` · ${t.pageStatus(page, totalPages)}`}
+          </p>
 
-        <div className="flex items-center flex-wrap gap-2 mt-4">
-          {[...catCounts.entries()].map(([c, n]) => (
-            <span
-              key={c}
-              className={`art-${c} inline-flex items-center gap-1.5 px-2.5 py-1 border text-[10px] font-semibold tracking-widest uppercase rounded-none`}
-              style={{ backgroundColor: "var(--ap)", color: "var(--ai)", borderColor: "var(--aw)" }}
-            >
-              {catLabel(c, t)} <span className="mono opacity-60">{n}</span>
-            </span>
-          ))}
+          {related.length > 0 && (
+            <div className="flex items-center flex-wrap gap-x-4 gap-y-0 mt-5 pt-4 border-t border-[var(--yh-border)]/60">
+              <span className="mono text-[10px] tracking-[0.2em] uppercase text-[var(--yh-muted)]/75">
+                {zh ? "相关" : "Related"}
+              </span>
+              {related.map((tg) => (
+                <Link
+                  key={tg}
+                  href={`/tag/${encodeURIComponent(tg)}`}
+                  className="mono text-[11px] min-h-[48px] px-1 inline-flex items-center text-[var(--yh-muted)] hover:text-[var(--yh-accent)] transition-colors"
+                >
+                  #{tg}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
 
-        {related.length > 0 && (
-          <div className="flex items-center flex-wrap gap-x-3 gap-y-0 mt-4 pt-3 border-t border-[var(--yh-border)]/60">
-            <span className="mono text-[9px] tracking-[0.22em] uppercase text-[var(--yh-muted)]">{zh ? "相关标签" : "Related"}</span>
-            {related.map((tg) => (
-              <Link
-                key={tg}
-                href={`/tag/${encodeURIComponent(tg)}`}
-                className="mono text-[11px] min-h-[48px] min-w-[48px] px-1 inline-flex items-center justify-center text-[var(--yh-muted)] hover:text-[var(--yh-accent)] transition-colors"
-              >
-                #{tg}
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* 列表：与归档列表行同语言 */}
-      <div className="w-full max-w-[min(70%,1600px)] mx-auto px-6 pb-16 flex-1">
-        <div className="border border-[var(--yh-border)] bg-[var(--dash-card)] p-6 rounded-none">
-          <div className="space-y-2 stagger">
+        <div className="w-full max-w-[min(92%,1200px)] 2xl:max-w-[min(72%,1520px)] mx-auto px-6 pb-20 flex-1">
+          <div className="divide-y divide-[var(--yh-border)]/50 border-t border-b border-[var(--yh-border)]/50 stagger">
             {items.map((p) => {
               const md = mdInSiteTz(p.date);
               const title = zh ? (p.titleZh || p.title) : p.title;
@@ -122,30 +101,30 @@ export function TagClient({
                 <Link
                   key={p.id}
                   href={`/posts/${p.id}`}
-                  className="group flex items-center gap-4 min-h-[48px] py-2 border-b border-[var(--yh-border)]/50 last:border-0 hover:bg-[var(--yh-bg)]/50 px-2 -mx-2"
+                  className="group flex items-center gap-4 min-h-[48px] py-3"
                 >
-                  <span className="mono text-[11px] text-[var(--yh-muted)] w-12 shrink-0">{md}</span>
-                  <span className="text-sm truncate flex-1 group-hover:text-[var(--yh-accent)] group-hover:underline underline-offset-4">{title}</span>
-                  <span className="hidden sm:block">
-                    <CategoryBadge category={p.category} />
+                  <span className="mono text-[11px] tabular-nums text-[var(--yh-muted)] w-12 shrink-0">{md}</span>
+                  <span className="text-[14.5px] text-[var(--yh-text)] truncate flex-1 group-hover:text-[var(--yh-accent)] transition-colors">
+                    {title}
                   </span>
-                  <span className="mono text-[10px] text-[var(--yh-muted)] hidden sm:block">{p.readTime || ""}</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-[var(--yh-border)] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-[var(--yh-accent)] transition-all duration-[var(--duration-exit)] shrink-0" />
+                  <span className="hidden sm:block mono text-[10px] tracking-[0.14em] uppercase text-[var(--yh-muted)]/75 shrink-0">
+                    {catLabel(p.category, t)}
+                  </span>
+                  <span className="mono text-[10px] tabular-nums text-[var(--yh-muted)]/65 hidden md:block shrink-0 w-12 text-right">
+                    {p.readTime || ""}
+                  </span>
                 </Link>
               );
             })}
           </div>
+
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            hrefFor={(p) => `/tag/${encodeURIComponent(tagName)}?page=${p}`}
+            className="mt-8"
+          />
         </div>
-
-        {/* 分页：上一页 / 下一页 + 页码（每页 ≤ 12 篇） */}
-        <Pagination
-          page={page}
-          totalPages={totalPages}
-          hrefFor={(p) => `/tag/${encodeURIComponent(tagName)}?page=${p}`}
-          className="mt-6"
-        />
-      </div>
-
       </main>
       <Footer />
     </div>

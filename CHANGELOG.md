@@ -26,6 +26,20 @@
 |---|---|---|
 | **默认账户判定不再依赖明文口令** | 初始口令从代码里移除，只由环境变量 `AUTH_DEFAULT_PASSWORD` 提供（缺该变量时播种直接中止）；"是否仍是默认账户"从明文相等改为**用 env 初始口令比对 bcrypt 哈希** ⇒ 改过密自然不再命中，无需新增字段、不会强制改密循环。缺该变量时判定恒为「不需改密」，登录本身不受影响 | `lib/auth.ts`、`prisma/seed.ts` |
 
+### Removed
+
+| 结论 | 细节 | 位置 |
+|---|---|---|
+| **原生 Android App 端整体下线** | 删除 `/api/app/{auth/token,sync,tokens,devices}` 四个 handler、`lib/fcm.ts`（FCM 推送）、`components/dashboard/TokenManager.tsx`、`/dashboard/tokens` 与 `/m/dashboard/tokens` 两页（含 skeleton）、`scripts/app-companion-smoke.mjs`；`firebase-admin` 依赖与 `FIREBASE_SERVICE_ACCOUNT` 环境变量一并移除 | `package.json`、`.env.example`、`app/api/app/**` |
+| **`ApiToken` / `AppDevice` / `DeletedPost` 三模型移除** | 同步墓碑随 App 删除而失去意义。删表 migration：`prisma/migrations/20261206000000_remove_app/migration.sql`；schema 余 **6** 个 model、零 enum | `prisma/schema.prisma` |
+| **`lib/app-auth.ts` 收敛为纯 Web 会话鉴权** | 保留 `requireAdminAuth` / `adminAuthError` / `sessionIsAdmin`；删掉 `sha256Hex`、令牌作用域、`lookupBearer` / `bearerToken` / `requireSessionOrBearer` 等 bearer 分支。文件名保留以降低 import 改动风险 | `lib/app-auth.ts` |
+| **改密接口不再有「猜目标用户」分支** | 原实现带一条 App 管理凭据通路：会话里没有 `userId` 时去库里挑唯一 User 改密。现只改**会话里的那个账号**，取不到 id 直接 401；同时删掉 `prisma.apiToken.updateMany(...)`（该表已不存在，留着会让改密 500） | `app/api/auth/change-password/route.ts` |
+| **文章删除不再写墓碑** | `DELETE /api/posts/[id]` 原先在 `post.delete` 后 upsert `DeletedPost` 供 App 增量同步；表已删，整段移除。⚠️ 原代码把墓碑失败包在 try/catch 里，所以这段残留不会报错、但每次删除都在做一次注定失败的空转 | `app/api/posts/[id]/route.ts` |
+| **封面端点去掉 bearer 语义** | `Vary: "Authorization"` 移除（已无凭据通路，留着只会把同一张图裂成两个缓存槽），改为 `Vary: "Accept-Encoding"`；未公开封面仍由 `isPublicPost` 单闸 404 + `private, no-store` | `app/api/covers/[id]/route.ts` |
+| **`/privacy` 不再声明收集推送令牌** | 删「FCM Token」「App 令牌撤销」两段，改为「不收集设备推送令牌、不发推送」，并把「管理凭证」表述收敛为「密码 + Cookie 会话，无长期 API 令牌」 | `app/privacy/page.tsx` |
+| **i18n 删 3 个 App 令牌键** | `dashAppTokens` / `dashTokensHint` / `dashTokensOnceWarn` 在 `zh` / `en` / `Dict` 三块同步删除，字典 **339 → 336** 键，仍逐键对称 | `lib/i18n.ts` |
+| **文档同步** | `README.md`、`docs/project-map.md` 改为「四棵树」口径并清理模型/接口/环境变量表；`docs/api/tiptap-contract.md` 重定位为「编辑器 ↔ 阅读器」契约；`docs/compose/spec/app-companion-api.md` 标注 `status: deprecated` 并加废弃头注 | 各文档 |
+
 ## [0.5.5] — 2026-10-01
 
 ### Fixed

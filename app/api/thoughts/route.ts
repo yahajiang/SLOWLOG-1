@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache"
 import { prisma } from "@/lib/prisma"
+import { loadDevBackup } from "@/lib/dev-backup"
 import { apiError, apiZodError } from "@/lib/api-utils"
 import { thoughtSchema } from "@/lib/schemas"
 import { passwordChangeRequired } from "@/lib/auth"
@@ -35,6 +36,22 @@ export async function GET(req: Request) {
     res.headers.set("X-Total-Count", String(total))
     return res
   } catch (error) {
+    const backup = loadDevBackup()
+    if (backup) {
+      const list = backup.notes.map((doc: any) => ({
+        id: doc.id,
+        text: doc.content || "",
+        textZh: doc.contentZh || doc.content || "",
+        content: doc.content || "",
+        contentZh: doc.contentZh || doc.content || "",
+        time: "just now",
+        timeZh: "刚刚",
+        createdAt: doc.createdAt,
+      }))
+      const res = NextResponse.json(list)
+      res.headers.set("X-Total-Count", String(list.length))
+      return res
+    }
     console.error(error);
     return apiError(500, "随想加载失败");
   }

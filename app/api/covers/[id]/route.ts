@@ -5,7 +5,6 @@ import { NextRequest, NextResponse } from "next/server"
 import sharp from "sharp"
 import { prisma } from "@/lib/prisma"
 import { apiError } from "@/lib/api-utils"
-import { canReadUnpublished, bearerToken } from "@/lib/app-auth"
 import { isPublicPost } from "@/lib/posts"
 import { deriveCover, renderCoverSvg } from "@/lib/cover-svg"
 
@@ -16,18 +15,17 @@ export const dynamic = "force-dynamic"
  *
  * ## 背景
  * sharp 每次请求都重新光栅化 SVG，实测源站耗时 6–8 秒（即便 `age>0`
- * 仍回源）。App 端 Coil 默认读超时约 5s，会导致封面**必然加载失败**、
- * 卡片留白。因此缓存不是优化，是功能能否工作的前提。
+ * 仍回源）。浏览器与 OG 抓取器都有数秒级的读超时，源站直出会让封面
+ * **必然加载失败**、卡片留白。因此缓存不是优化，是功能能否工作的前提。
  *
  * ## 第一层：CDN 边缘缓存（跨实例共享）
  * 公开封面带 `s-maxage=31536000` + `stale-while-revalidate`，
- * 由 CDN/反代按 `(URL, Authorization)` 缓存。这是**跨实例共享的关键**——
+ * 由 CDN/反代缓存。这是**跨实例共享的关键**——
  * 进程内 LRU 各自为政，冷实例首次请求仍会吃满 6–8s；
  * 有了边缘缓存，同一份封面全集群只需源站生成一次。
  *
- * ⚠️ `Vary: Authorization` 不能去掉：带 token 的请求可能命中草稿封面，
- * 若被边缘缓存则存在越权读风险。以 `Authorization` 为 vary 维度后，
- * 匿名与带 token 的请求各占一个缓存槽，互不串味。
+ * 未公开文章（草稿 / 定时 / 下架）在下面 `isPublicPost` 单闸处直接 404，
+ * 不存在「带凭据读到草稿封面」的通路（App 端与 bearer 鉴权已移除，2026-12-06）。
  *
  * ## 第二层：进程内 LRU（最后一道）
  * 边缘缓存需要「第一次」有人付 6–8s 的代价；同进程内的后续请求走内存直出
@@ -66,12 +64,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     (await prisma.post.findUnique({ where: { slug: id }, include: { category: true } }))
   if (!post) return apiError(404, "内容不存在")
 
-  const bearer = await bearerToken(req)
-  // 未公开文章的封面按**角色**收窄（2026-09-25）：只有管理员身份（含本次改动之前
-  // 签发的历史令牌）能凭 id/slug 取到草稿封面；`reader` 与匿名访客一律 404。
-  // 与 /api/app/sync 用同一个 canReadUnpublished，两处判定不会漂。
-  if (!isPublicPost(post) && !(bearer && canReadUnpublished(bearer.role)))
-    return apiError(404, "内容不存在")
+  // 未公开文章的封面一律 404（草稿 / 定时 / 已下架不向公开入口暴露）。
+  if (!isPublicPost(post)) return apiError(404, "内容不存在")
 
   const wRaw = parseInt(new URL(req.url).searchParams.get("w") || "", 10)
   const width = wRaw === 1600 ? 1600 : 800
@@ -79,7 +73,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const derived = deriveCover({
     id: post.id,
-    // 与 CoverArt.tsx 同源：seed 用 title（而非 titleZh），保证 Web/App 构图族一致
+    // 与 CoverArt.tsx 同源：seed 用 title（而非 titleZh），保证 Web 构图一致
     title: post.title || "",
     category: post.category,
     tags: post.tags,
@@ -91,7 +85,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   // 也是回给客户端的 ETag。
   //
   // ⚠️ 这里的 `?v=` 是**客户端缓存键**，不能与内容指纹混为一谈：
-  // 它让 App 能在图片内容变化时构造出一个全新的 URL，
+  // 它让调用方能在图片内容变化时构造出一个全新的 URL，
   // 从而绕开 CDN/磁盘上那条 immutable 的旧记录。
   // 服务端不校验 `v` 的正确性（无法校验，且不必要）——
   // 只要 URL 变了，缓存槽就是新的；URL 没变，就复用。
@@ -112,7 +106,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return new NextResponse(null, { status: 304, headers: { ETag: etag } })
   }
 
-  // 草稿/定时封面禁止进入公共 CDN 缓存，避免 id/slug 被猜中后间接公开
+  // 未公开封面绝不进公共缓存：isPublicPost 已在上面 404 掉读者通路，
+  // 这里再保一道 no-store，避免 id/slug 被猜中后经边缘缓存间接公开
   const publicPost = isPublicPost(post)
   const cacheControl = !publicPost
     ? "private, no-store"
@@ -126,9 +121,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       "Content-Length": String(png.length),
       "Cache-Control": cacheControl,
       ETag: etag,
-      // 带 token 的请求可能拿到草稿封面，必须按 Authorization 分桶，
-      // 否则边缘缓存会把草稿图吐给匿名用户
-      Vary: "Authorization",
+      // 响应不再随请求头变化（公开封面按 isPublicPost 单闸、鉴权头已无通路），
+      // 因此 `Vary: Authorization` 已移除：留着只会把同一张图裂成两个缓存槽。
+      Vary: "Accept-Encoding",
     },
   })
 }

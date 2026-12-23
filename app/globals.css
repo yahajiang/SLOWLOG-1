@@ -25,9 +25,39 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --shadow-card: 0 1px 3px rgba(0,0,0,0.04);
-  --shadow-pop: 0 20px 60px rgba(0,0,0,0.12);
-  --shadow-float: 0 8px 30px -8px rgba(0,0,0,0.15);
+  --shadow-card: 0 1px 2px rgba(0,0,0,0.03);
+  --shadow-pop: 0 20px 56px -14px rgba(20,17,13,0.14), 0 0 0 1px rgba(255,255,255,0.45) inset;
+  --shadow-float: 0 10px 30px -10px rgba(20,17,13,0.12), 0 0 0 1px rgba(255,255,255,0.4) inset;
+  /* 轻微高模糊纸感玻璃（和纸磨砂：高模糊 + 微增饱和 + 低透明底，文字滑过如隔宣纸） */
+  --glass-bg: color-mix(in oklab, var(--yh-bg) 74%, transparent);
+  --glass-bg-strong: color-mix(in oklab, var(--yh-bg) 82%, transparent);
+  --glass-border: color-mix(in oklab, var(--yh-border) 68%, transparent);
+  --glass-highlight: rgba(255, 255, 255, 0.55);
+  /* 代码块与骨架扫光专用令牌（独立于 --dash-text，保证夜版不反相变白） */
+  --code-bg: #1a1816;
+  --code-header: #221f1c;
+  --code-border: #2e2a25;
+  --code-text: #edeae4;
+  --code-muted: #9a9287;
+  --shimmer-sheen: rgba(254, 253, 250, 0.72);
+}
+
+/* 键盘无障碍：跳至正文（仅 Tab 聚焦时显形） */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 200;
+  padding: 12px 18px;
+  background: var(--yh-text);
+  color: var(--yh-bg);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: top var(--duration-fast) var(--ease-out);
+}
+.skip-link:focus {
+  top: 12px;
 }
 
 * {
@@ -158,66 +188,54 @@ code, pre, .font-mono, .mono {
 }
 .motion-breath { animation: motionBreath var(--motion-breath) ease-in-out infinite; }
 
-/* 页面进入：淡入 + 轻微上移 8px · 500ms · ease-out */
+/* 页面进入：纯淡入 · 240ms · 不动 transform，彻底避免破坏 sticky/fixed 包含块或在结束帧发生位置回弹 */
 @keyframes pageIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-/* 分类切换：旧列表仅淡出；新列表淡入 + 6px · 300ms
-   容器 min-height 锁定，避免列表高度突然跳动 */
+/* 分类切换：克制纯淡入淡出，避免与卡片入场产生双重位移跳动 */
 @keyframes categoryIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes categoryOut {
   from { opacity: 1; }
   to { opacity: 0; }
 }
 .category-enter {
-  animation: categoryIn 300ms var(--ease-out) both;
+  animation: categoryIn 260ms var(--ease-out) both;
 }
 .category-exit {
-  animation: categoryOut var(--duration-exit) var(--ease-out) both;
+  animation: categoryOut 160ms var(--ease-out) both;
   pointer-events: none;
 }
 
-/* 统一「板块进入」：分类列表 / 展开内容 / 搜索栏 / 后台主区
-   与 categoryIn 同源（opacity + 位移），reduced-motion 全关 */
+/* 统一「板块进入」：克制极轻上浮 4px，避免大幅跳动 */
 .section-in {
-  animation: sectionIn 360ms var(--ease-out) both;
+  animation: sectionIn 300ms var(--ease-out) both;
 }
 @keyframes sectionIn {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
 .section-in-2 { animation-delay: 50ms }
 .section-in-3 { animation-delay: 100ms }
 
-/* 板块内条目错落入场：配合上面的 .section-in，形成
-   「整块落定 → 条目依次浮出」的两层节奏。
-   用法：给列表/网格容器加 .stagger，直接子元素自动获得递增延迟；
-   第 11 个起统一封顶，避免长列表尾部等待。React 按 key 复用行 DOM，
-   筛选/翻页时只有新增行会播放——增量入场而非整列重播。
-   ⚠️ 想让**退出**也有动画（删除时淡出再移除），光给行加 `opacity-0 transition` 是
-   无效的：下面的 `both` = fill-forwards，动画会持续把 opacity/transform 钉在末值上，
-   优先级高于行自己的 class。要么先对那一行 `animate-none` 再改 opacity（需要跨一帧提交，
-   同一次 commit 里两个变化不保证起播），要么把入场改成一次性后清除 animation。
-   —— 2026-09-28 UI 审查 P3-2 评估结论：代价大于收益，暂不做。 */
 .stagger > * {
-  animation: sectionIn 360ms var(--ease-out) both;
+  animation: fadeIn 280ms var(--ease-out) both;
 }
-.stagger > *:nth-child(1) { animation-delay: 60ms; }
-.stagger > *:nth-child(2) { animation-delay: 105ms; }
-.stagger > *:nth-child(3) { animation-delay: 150ms; }
-.stagger > *:nth-child(4) { animation-delay: 195ms; }
-.stagger > *:nth-child(5) { animation-delay: 240ms; }
-.stagger > *:nth-child(6) { animation-delay: 285ms; }
-.stagger > *:nth-child(7) { animation-delay: 330ms; }
-.stagger > *:nth-child(8) { animation-delay: 375ms; }
-.stagger > *:nth-child(9) { animation-delay: 420ms; }
-.stagger > *:nth-child(10) { animation-delay: 465ms; }
-.stagger > *:nth-child(n + 11) { animation-delay: 465ms; }
+.stagger > *:nth-child(1) { animation-delay: 30ms; }
+.stagger > *:nth-child(2) { animation-delay: 65ms; }
+.stagger > *:nth-child(3) { animation-delay: 100ms; }
+.stagger > *:nth-child(4) { animation-delay: 135ms; }
+.stagger > *:nth-child(5) { animation-delay: 170ms; }
+.stagger > *:nth-child(6) { animation-delay: 205ms; }
+.stagger > *:nth-child(7) { animation-delay: 240ms; }
+.stagger > *:nth-child(8) { animation-delay: 275ms; }
+.stagger > *:nth-child(9) { animation-delay: 310ms; }
+.stagger > *:nth-child(10) { animation-delay: 345ms; }
+.stagger > *:nth-child(n + 11) { animation-delay: 345ms; }
 
 /* 展开面板（随想/搜索/折叠）：上缘下滑 + 淡入，与 TOC 一致语感 */
 .panel-in {
@@ -392,24 +410,21 @@ code, pre, .font-mono, .mono {
   to { opacity: 0; transform: translateX(10px); }
 }
 
-/* 设计推荐轮播：翻页感交叠（全站唯一明显内容转场）
-   旧：opacity 1→0 · translateX 0→-12px
-   新：opacity 0→1 · translateX 12px→0
-   400ms · ease-out · 只动 transform/opacity */
+/* 推荐位切换：原地静谧交叉淡入淡出，彻底消除水平位移与高度回弹 */
 @keyframes heroFlipOut {
-  from { opacity: 1; transform: translateX(0); }
-  to { opacity: 0; transform: translateX(-12px); }
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 @keyframes heroFlipIn {
-  from { opacity: 0; transform: translateX(12px); }
-  to { opacity: 1; transform: translateX(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .hero-flip-out {
-  animation: heroFlipOut 400ms var(--ease-out) both;
+  animation: heroFlipOut 320ms var(--ease-out) both;
   pointer-events: none;
 }
 .hero-flip-in {
-  animation: heroFlipIn 400ms var(--ease-out) both;
+  animation: heroFlipIn 360ms var(--ease-out) both;
 }
 
 /* TOC 折叠展开：max-height + opacity · 250ms */
@@ -424,10 +439,19 @@ code, pre, .font-mono, .mono {
   animation: tocExpand 200ms var(--ease-out) reverse both;
 }
 
-/* 视口触发入场（Reveal）· 250–450ms 区间取 300ms */
-[data-reveal="0"] { opacity: 0; }
+/* 视口触发入场（Reveal）：transition 替代 animation fill-forwards，无定位残留与结束回弹 */
+[data-reveal="0"] {
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+}
 [data-reveal="1"] {
-  animation: fadeInUp 300ms var(--ease-out) both;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out);
+}
+[data-reveal="instant"] {
+  opacity: 1;
+  transform: none;
 }
 
 @keyframes shimmer {
@@ -1217,11 +1241,9 @@ body::after {
 .page-enter {
   /* wrapper 仅作动画容器，不干预布局 */
 }
-/* 路由切换：页面自然展开 500ms · translateY 8px */
+/* 路由切换：纯淡入 240ms，不施加 transform，零位置跳动 */
 .page-enter > * {
-  /* backwards：入场照播，结束后不残留 transform——残留会让页面根成为
-     position:fixed 的包含块，FAB/顶栏进度条等被锚到文档而非视口 */
-  animation: pageIn 500ms var(--ease-out) backwards;
+  animation: pageIn 240ms var(--ease-out) backwards;
 }
 @media (prefers-reduced-motion: reduce) {
   .page-enter > * { animation: none; }
@@ -1268,6 +1290,18 @@ body::after {
   --dash-info: #8fb2d9;
   --dash-info-soft: rgba(143, 178, 217, 0.13);
   --dash-info-border: rgba(143, 178, 217, 0.38);
+  --code-bg: #0f0d0a;
+  --code-header: #16130f;
+  --code-border: #2a2620;
+  --code-text: #e8e4dc;
+  --code-muted: #8e8478;
+  --shimmer-sheen: rgba(232, 228, 220, 0.08);
+  --glass-bg: color-mix(in oklab, var(--yh-bg) 70%, transparent);
+  --glass-bg-strong: color-mix(in oklab, var(--yh-bg) 78%, transparent);
+  --glass-border: color-mix(in oklab, var(--yh-border) 82%, transparent);
+  --glass-highlight: rgba(255, 252, 245, 0.06);
+  --shadow-pop: 0 24px 60px -12px rgba(0,0,0,0.52), 0 0 0 1px rgba(255,252,245,0.06) inset;
+  --shadow-float: 0 12px 32px -10px rgba(0,0,0,0.44), 0 0 0 1px rgba(255,252,245,0.06) inset;
   color-scheme: dark;
 }
 
@@ -1371,97 +1405,29 @@ body::after {
   }
 }
 
-/* Archive 真时间线（Motion 02 生长 + Motion 05 阅读）
-   tl-armed 由 JS 挂载：无 JS / 爬虫拿到完全可见的静态列表 */
-.tl-armed .tl-item { opacity: 0; transform: translateX(-10px); transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out); }
-.tl-armed .tl-item.is-in { opacity: 1; transform: none; }
-.tl-armed .tl-item .tl-dot { background: var(--yh-border); transition: background 0.4s var(--ease-out); }
+/* Archive 真时间线：仅做透明度显现，不动水平位移，保证圆点永远精确骑在时间轴竖线上 */
+.tl-armed .tl-item { opacity: 0; transition: opacity 0.36s var(--ease-out); }
+.tl-armed .tl-item.is-in { opacity: 1; }
+.tl-armed .tl-item .tl-dot { background: var(--yh-border); transition: background 0.36s var(--ease-out); }
 .tl-armed .tl-item.is-in .tl-dot { background: var(--yh-accent); }
 
-/* 封面：无整壳浮动；多元素各自轻缓错峰（淡入 + 极轻摆动）
-   注意：循环关键帧不得写死 opacity:1，否则会把低透明描边「拉黑」突然出现 */
+/* 封面：静态克制的纸面版画——关闭常驻循环晃动与缩放，仅保留初次轻柔淡入 */
 @keyframes cover-fade {
   from { opacity: 0 }
 }
 
-/* 只动位移，不碰 opacity——保留元素自身淡淡的 ink/accent 透明度 */
-@keyframes cover-sway {
-  0%, 100% { transform: translateY(0) }
-  50% { transform: translateY(-1.5px) }
+.cover-inner > * {
+  animation: cover-fade 0.75s var(--ease-out) backwards;
 }
 
-.cover-inner *:not(.cover-pulse):not(.cover-flow) {
-  animation:
-    cover-fade 1.8s var(--ease-out) backwards,
-    cover-sway var(--cm-dur, 8s) ease-in-out var(--cm-delay, 1.2s) infinite;
-}
-.cover-inner > *:nth-child(1) { --cm-dur: 7.5s; --cm-delay: 0.9s }
-.cover-inner > *:nth-child(2) { --cm-dur: 9.2s; --cm-delay: 2.1s }
-.cover-inner > *:nth-child(3) { --cm-dur: 6.8s; --cm-delay: 1.6s }
-.cover-inner > *:nth-child(4) { --cm-dur: 10.4s; --cm-delay: 0.4s }
-.cover-inner > *:nth-child(5) { --cm-dur: 8.1s; --cm-delay: 2.8s }
-.cover-inner > *:nth-child(6) { --cm-dur: 11s; --cm-delay: 1.1s }
-.cover-inner > *:nth-child(2n) { transform-origin: center }
-.cover-inner > *:nth-child(3n) { --cm-dur: 9.8s; --cm-delay: 2.4s }
-
-/* SVG 实心：淡入 + 极轻 scale（不改 opacity） */
-.cover-inner svg [fill]:not([fill="none"]):not([fill="transparent"]):not(text) {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation:
-    cover-fade 1.6s var(--ease-out) backwards,
-    cover-breathe 6.5s ease-in-out 1.8s infinite;
-}
-@keyframes cover-breathe {
-  0%, 100% { transform: scale(1) }
-  50% { transform: scale(1.02) }
-}
-
-.cover-breathe {
-  transform-origin: center;
-  animation: cover-fade 1.6s var(--ease-out) backwards, cover-breathe 7s ease-in-out 1.6s infinite;
-}
-
-.cover-piece {
-  animation:
-    cover-fade 1.6s var(--ease-out) backwards,
-    cover-sway 7.8s ease-in-out 2s infinite;
-}
-
+.cover-breathe,
+.cover-piece,
 .cover-pulse {
-  animation: cover-pulse 4.2s ease-in-out infinite;
-}
-@keyframes cover-pulse {
-  0%, 100% { opacity: 0.55; transform: scale(1) }
-  50% { opacity: 0.9; transform: scale(1.06) }
-}
-
-.cover-breathe {
-  transform-origin: center;
-  animation: cover-fade 1.3s var(--ease-out) backwards, cover-breathe 7s ease-in-out 1.6s infinite;
-}
-
-.cover-piece {
-  animation:
-    cover-fade 1.3s var(--ease-out) backwards,
-    cover-sway 7.8s ease-in-out 2s infinite;
-}
-
-/* 强调点：轻、慢、错开，不是弹跳 */
-.cover-pulse {
-  animation: cover-pulse 4.2s ease-in-out infinite;
-}
-@keyframes cover-pulse {
-  0%, 100% { opacity: 0.55; transform: scale(1) }
-  50% { opacity: 0.95; transform: scale(1.08) }
+  animation: cover-fade 0.75s var(--ease-out) backwards;
 }
 
 .cover-flow {
   stroke-dasharray: 6 5;
-  animation: cover-flow 14s linear infinite;
-}
-@keyframes cover-flow {
-  to { stroke-dashoffset: -88 }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1474,6 +1440,48 @@ body::after {
   .cover-flow,
   .cover-inner svg [fill] {
     animation: none !important;
+  }
+}
+
+/* 轻微高模糊纸感玻璃：统一给吸顶顶栏、分类条、悬浮浮条与搜索弹层使用 */
+.glass-bar {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  backdrop-filter: blur(22px) saturate(135%);
+  border-color: var(--glass-border);
+}
+.glass-surface {
+  background-color: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  backdrop-filter: blur(26px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--shadow-float), inset 0 1px 0 var(--glass-highlight);
+}
+.glass-dialog {
+  background-color: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(32px) saturate(145%);
+  backdrop-filter: blur(32px) saturate(145%);
+  border-color: var(--glass-border);
+  box-shadow: var(--shadow-pop), inset 0 1px 0 var(--glass-highlight);
+}
+
+/* Hero 轮播微进度细线 */
+@keyframes heroProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.hero-progress-bar {
+  transform-origin: left center;
+  animation: heroProgress 6500ms linear forwards;
+}
+.hero-paused .hero-progress-bar {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-progress-bar {
+    animation: none !important;
+    transform: scaleX(0) !important;
   }
 }
 

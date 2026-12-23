@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getAllPosts } from "@/lib/posts";
 import { prisma } from "@/lib/prisma";
+import { loadDevBackup } from "@/lib/dev-backup";
 import { MHome } from "@/components/mobile/MHome";
 import { adaptLegacyPost } from "@/lib/adapt";
 import { stripPostHeavy } from "@/lib/posts";
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 export default async function MobileHomePage() {
   const [postsRaw, dbCats] = await Promise.all([
     getAllPosts(),
-    prisma.category.findMany({ orderBy: { createdAt: "asc" } }).catch(() => []),
+    prisma.category.findMany({ orderBy: { createdAt: "asc" } }).catch(() => loadDevBackup()?.categories ?? []),
   ]);
   const posts = postsRaw.map(stripPostHeavy).map(adaptLegacyPost);
   const categories = dbCats.length

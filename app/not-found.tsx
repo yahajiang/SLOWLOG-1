@@ -42,23 +42,18 @@ export default function NotFound() {
       <span aria-hidden className="tick tick-bl" />
       <span aria-hidden className="tick tick-br" />
 
-      <div className="relative w-full max-w-md text-center flex flex-col items-center">
-        {/* 幽灵 404 + 歪印：数字轻浮，印章压角 */}
-        <div className="relative select-none" style={{ animation: "nfBob 7s var(--ease-in-out) infinite" }} aria-hidden>
-          <p className="serif text-[112px] sm:text-[128px] leading-none font-semibold tracking-[0.08em] text-[var(--yh-muted)]/40">
+      <div className="relative w-full max-w-md text-center flex flex-col items-center animate-[fadeInUp_0.5s_var(--ease-out)_both]">
+        {/* 静态压印页码 404 */}
+        <div className="relative select-none" aria-hidden>
+          <p className="serif text-[104px] sm:text-[124px] leading-none font-normal tracking-[0.06em] text-[var(--yh-muted)]/28">
             404
           </p>
-          <span className="absolute -top-2 right-1 sm:right-4 w-12 h-12 rounded-full bg-[var(--yh-text)] text-[var(--yh-bg)] flex items-center justify-center serif italic text-[17px] shadow-[var(--shadow-float)] rotate-[-6deg]">
-            S
-          </span>
         </div>
 
-        <h1 className="serif text-[26px] font-semibold tracking-tight mt-6">{t.nfHeadline}</h1>
-        <p className="text-sm text-[var(--yh-muted)] mt-3 leading-relaxed max-w-xs">{t.nfHint}</p>
-        {/* 回显访客要找的路径：此前 404 只说"不存在"，说不清是链接写错还是文章被撤。
-            usePathname 给的是编码形态，解码后再展示；畸形序列退回原串。 */}
+        <h1 className="serif text-[28px] font-semibold tracking-tight mt-4">{t.nfHeadline}</h1>
+        <p className="text-[14px] text-[var(--yh-muted)] mt-3 leading-[1.8] max-w-xs">{t.nfHint}</p>
         {path && path !== "/" && (
-          <p className="mono text-[11px] text-[var(--yh-muted)]/80 mt-2 max-w-xs break-all">
+          <p className="mono text-[11px] text-[var(--yh-muted)]/75 mt-2.5 max-w-xs break-all">
             {t.nfLookedFor(
               (() => {
                 try { return decodeURIComponent(path); } catch { return path; }
@@ -67,16 +62,16 @@ export default function NotFound() {
           </p>
         )}
 
-        <div className="flex items-center gap-3 flex-wrap justify-center mt-8">
+        <div className="flex items-center gap-6 flex-wrap justify-center mt-9">
           <Link
             href="/"
-            className="px-6 py-2.5 bg-[var(--yh-text)] text-[var(--yh-bg)] text-[12px] tracking-[0.14em] uppercase hover:bg-[var(--yh-accent)] transition-colors min-h-[48px] flex items-center"
+            className="px-6 py-2.5 bg-[var(--yh-text)] text-[var(--yh-bg)] mono text-[11px] tracking-[0.16em] uppercase hover:bg-[var(--yh-accent)] transition-colors min-h-[48px] inline-flex items-center"
           >
             {t.notFoundBack}
           </Link>
           <Link
             href="/archive"
-            className="px-6 py-2.5 border border-[var(--yh-border)] bg-[var(--dash-card)] text-[12px] tracking-[0.14em] uppercase text-[var(--yh-muted)] hover:text-[var(--yh-text)] hover:border-[var(--yh-muted)] transition-colors min-h-[48px] flex items-center"
+            className="mono text-[11px] tracking-[0.16em] uppercase text-[var(--yh-muted)] hover:text-[var(--yh-text)] underline underline-offset-4 decoration-[var(--yh-border)] hover:decoration-[var(--yh-text)] transition-colors min-h-[48px] inline-flex items-center"
           >
             {t.nfArchive}
           </Link>
@@ -86,12 +81,12 @@ export default function NotFound() {
           type="button"
           onClick={goRandom}
           disabled={busy}
-          className="mt-6 mono text-[11px] tracking-[0.18em] uppercase text-[var(--yh-muted)] underline underline-offset-4 hover:text-[var(--yh-accent)] transition-colors disabled:opacity-50"
+          className="mt-4 mono text-[11px] tracking-[0.16em] uppercase text-[var(--yh-muted)] hover:text-[var(--yh-accent)] transition-colors disabled:opacity-50 min-h-[48px] inline-flex items-center"
         >
           ↻ {t.nfRandom}
         </button>
 
-        <p className="mono text-[11px] tracking-wide text-[var(--yh-muted)]/55 mt-12">{tagline}</p>
+        <p className="serif italic text-[14px] text-[var(--yh-muted)]/60 mt-10">{tagline}</p>
       </div>
     </div>
   );

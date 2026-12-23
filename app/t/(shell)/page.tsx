@@ -1,6 +1,7 @@
 import { getAllPosts, stripPostHeavy } from "@/lib/posts";
 import { adaptLegacyPost } from "@/lib/adapt";
 import { prisma } from "@/lib/prisma";
+import { loadDevBackup } from "@/lib/dev-backup";
 import HomeClient from "@/components/HomeClient";
 import { DesktopEscape } from "@/components/DesktopEscape";
 import { getSiteUrlSync } from "@/lib/site-url";
@@ -19,7 +20,7 @@ export const metadata = {
 export default async function Page() {
   const [postsRaw, dbCats] = await Promise.all([
     getAllPosts(),
-    prisma.category.findMany({ orderBy: { createdAt: "asc" } }).catch(() => []),
+    prisma.category.findMany({ orderBy: { createdAt: "asc" } }).catch(() => loadDevBackup()?.categories ?? []),
   ]);
   // adapt to legacy Post shape expected by HomeClient (titleZh etc)
   const posts = postsRaw.map(stripPostHeavy).map(adaptLegacyPost);

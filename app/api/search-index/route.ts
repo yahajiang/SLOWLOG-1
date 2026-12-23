@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { getAllPosts } from "@/lib/posts"
 import { prisma } from "@/lib/prisma"
+import { loadDevBackup } from "@/lib/dev-backup"
 import { pinyin } from "pinyin-pro"
 
 // 拼音字段：py=全拼（连续无音调）、abbr=首字母——搜索面板支持拼音输入（sheji/sj → 设计）
@@ -59,7 +60,10 @@ export async function GET() {
     let thoughts: { id: string; content: string; contentZh: string | null; createdAt: Date }[] = []
     try {
       thoughts = await prisma.note.findMany({ orderBy: { createdAt: "desc" }, take: 50 })
-    } catch {}
+    } catch {
+      const backup = loadDevBackup()
+      if (backup) thoughts = backup.notes
+    }
 
     const catSet = new Map<string, number>()
     for (const p of posts) catSet.set(p.category, (catSet.get(p.category) || 0) + 1)

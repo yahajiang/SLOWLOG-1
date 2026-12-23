@@ -164,6 +164,9 @@ export default async function RootLayout({
         <noscript>
           <style>{".welcome{display:none!important}"}</style>
         </noscript>
+        <a href="#main-content" className="skip-link mono">
+          Skip to content
+        </a>
         <Providers>
           <SettingsProvider settings={settings}>
             {/* 欢迎幕放在内容之前：流式渲染时首帧即覆盖页面，避免"先见页面后盖幕" */}

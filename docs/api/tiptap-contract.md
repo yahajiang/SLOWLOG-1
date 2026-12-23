@@ -1,9 +1,10 @@
-# Tiptap 渲染跨端契约（Web ↔ Android App）
+# Tiptap 渲染契约（编辑器 ↔ 阅读器）
 
 > **维护约定**：修改 `components/editor/PostRenderer.tsx`、`lib/posts.ts` 的 `extractHeadings`、
 > `lib/page-config.ts` 三白名单或标题算法时，**必须同步更新本文件**。
-> App 端（`slowlog-android`）按本文实现全原生渲染；契约文档是三端唯一的同步带。
-> 来源：`App123/开发文档.md` §1.3（v2 实施计划）。
+> 契约的两端是编辑器（`components/editor/*`）与阅读渲染器（`PostRenderer`）——服务端存的就是这份 JSON。
+> 原生 App 端已于 2026-12-06 下线，原「Web ↔ Android」跨端同步带随之作废；本文保留的节点白名单仍是
+> 「入库 JSON 必须长什么样」的唯一出处。
 
 ## 1. 节点白名单
 
@@ -31,7 +32,7 @@
 3. `slugifyHeading(text, i)`：小写；非 `[\w一-鿿]` → `-`；空则 `heading-{i}`。
 4. `dedupeHeadingId`：重名追加 `-1`、`-2`…（与 `lib/headings.ts` 一致）。
 
-服务端 `extractHeadings`（`lib/posts.ts`）与渲染端 headingIds、App 端必须**同序**。
+服务端 `extractHeadings`（`lib/posts.ts`）与渲染端 headingIds 必须**同序**（先序、按文档顺序、全局递增序号）。
 
 ## 4. 三白名单（`lib/page-config.ts`）
 
@@ -63,11 +64,13 @@
 
 `同分类×10 + 同标签×3`，按 `publishedAt ?? createdAt` 最新优先，平局 `createdAt`，最多 **3** 篇。
 
-## 9. 列表排序（App 展示契约）
+## 9. 列表排序
 
 统一按 `publishedAt ?? createdAt desc`，**不依赖** `/api/posts` 默认 `updatedAt desc`。
 
-## 10. 增量同步与封面
+## 10. 封面
 
-- Sync 见 `GET /api/app/sync`；硬删 tombstone 保留窗口 **90 天**，since 超窗 → 400 全量重拉。
-- 封面 PNG：`GET /api/covers/[id]?w=800|1600&v=<updatedAt>`；派生规则见 `lib/cover-derive.ts`（FNV-1a 三轴 + 家族色），App 只缓存图片、不重绘。**位图侧只渲染拉丁**（服务端随包字体没有中文字面）：中文标题首字回落为分类首字母、含非 ASCII 的标签段整段丢弃；Web 端 `CoverArt.tsx` 由浏览器排版，中文照常。
+- 封面 PNG：`GET /api/covers/[id]?w=800|1600&v=<updatedAt>`；派生规则见 `lib/cover-derive.ts`（FNV-1a 三轴 + 家族色）。
+  未公开文章的封面一律 404（`isPublicPost` 单闸），`v` 只是客户端缓存键。
+- 该端点只渲染拉丁文字（服务端随包字体没有中文字面）：中文标题首字回落为分类首字母、含非 ASCII 的标签段整段丢弃；
+  Web 端 `CoverArt.tsx` 由浏览器排版，中文照常。

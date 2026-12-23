@@ -7,28 +7,30 @@ import { useLang } from "@/lib/lang-context";
 import { mdInSiteTz } from "@/lib/relative-time";
 import { MHeader } from "./MHeader";
 import { MFooter } from "./MFooter";
-import { mCatLabel } from "@/lib/adapt"
-import { EmptyState } from "@/components/EmptyState"
-import { inputCls } from "@/components/ui/Input"
-import { countYears, filterYearsByQuery } from "@/lib/archive-match"
+import { mCatLabel } from "@/lib/adapt";
+import { EmptyState } from "@/components/EmptyState";
+import { countYears, filterYearsByQuery } from "@/lib/archive-match";
 
-// 归档页 = 查看全部的终点：移动端真时间线（与桌面 ArchiveClient 同套 tl-* 规范）
-// 轴线随滚动生长 + 节点视口点亮 + 条目淡入；tl-armed 由 JS 挂载，无 JS 静态可见。
 export function MArchive({ posts, years }: { posts: any[]; years: [number, any[]][] }) {
   const { t, lang } = useLang();
   const [q, setQ] = useState("");
   const [armed, setArmed] = useState(false);
   const [grow, setGrow] = useState(0);
   const tlRef = useRef<HTMLDivElement>(null);
-  // 移动版一次载入全部文章，匹配规则与桌面/服务端共用 lib/archive-match（含摘要字段）
   const filteredYears = filterYearsByQuery(years, q);
   const tlKey = filteredYears.map(([y, arr]) => `${y}:${arr.length}`).join("|");
 
   useEffect(() => {
     const root = tlRef.current;
     if (!root) return;
+    const items = root.querySelectorAll<HTMLElement>(".tl-item");
+    const vhNow = window.innerHeight || 900;
+    items.forEach((el) => {
+      if (el.getBoundingClientRect().top < vhNow * 0.98) {
+        el.classList.add("is-in");
+      }
+    });
     setArmed(true);
-    const items = root.querySelectorAll(".tl-item");
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((en) => {
@@ -40,7 +42,9 @@ export function MArchive({ posts, years }: { posts: any[]; years: [number, any[]
       },
       { rootMargin: "0px 0px -6% 0px", threshold: 0.05 }
     );
-    items.forEach((el) => io.observe(el));
+    items.forEach((el) => {
+      if (!el.classList.contains("is-in")) io.observe(el);
+    });
 
     function onScroll() {
       const r = root!.getBoundingClientRect();
@@ -61,81 +65,94 @@ export function MArchive({ posts, years }: { posts: any[]; years: [number, any[]
   return (
     <div data-m="1" className="min-h-screen bg-[var(--yh-bg)] flex flex-col">
       <MHeader />
-      <main className="flex-1">
-      <div className="w-full mx-auto px-4 py-6">
-        <h1 className="serif text-[28px] font-semibold tracking-tight">{t.archiveTitle}</h1>
-        <p className="mono text-[11px] tracking-wide text-[var(--yh-muted)] mt-2">
-          {t.archiveDesc(posts.length, years.length)}
-          {q && ` · ${t.filteredCount(countYears(filteredYears))}`}
-        </p>
-        <div className="relative mt-4">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--yh-muted)]" />
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={t.searchPlaceholder}
-            className={inputCls("lg", "front", "pl-10")}
-          />
+      <main id="main-content" className="flex-1">
+        <div className="w-full mx-auto px-5 pt-8 pb-6">
+          <p className="mono text-[10px] tracking-[0.22em] uppercase text-[var(--yh-muted)]/80">
+            Index · {t.archiveKicker}
+          </p>
+          <h1 className="serif text-[30px] font-semibold tracking-tight mt-2">{t.archiveTitle}</h1>
+          <p className="mono text-[11px] tracking-wide text-[var(--yh-muted)] mt-2">
+            {t.archiveDesc(posts.length, years.length)}
+            {q && ` · ${t.filteredCount(countYears(filteredYears))}`}
+          </p>
+          <div className="relative mt-6">
+            <Search className="absolute left-0 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--yh-muted)]/70 stroke-[1.6]" aria-hidden />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={t.searchPlaceholder}
+              className="w-full min-h-[48px] pl-7 pr-2 bg-transparent border-0 border-b border-[var(--yh-border)] focus:border-[var(--yh-text)] focus:outline-none text-[15px] text-[var(--yh-text)] placeholder:text-[var(--yh-muted)]/75 transition-colors rounded-none"
+            />
+          </div>
         </div>
-      </div>
-      <div className="w-full mx-auto px-4 pb-12 flex-1">
-        <div ref={tlRef} className={`tl relative ml-1 pl-6 ${armed ? "tl-armed" : ""}`}>
-          {/* 轴线：底层 rail + accent 生长层 */}
-          <span aria-hidden className="absolute left-[4px] top-1 h-[calc(100%-8px)] w-px bg-[var(--yh-border)]" />
-          <span aria-hidden className="absolute left-[4px] top-1 h-[calc(100%-8px)] w-px bg-[var(--yh-accent)] origin-top will-change-transform" style={{ transform: `scaleY(${grow})`, transition: "transform 120ms linear" }} />
 
-          {filteredYears.map(([year, arr]) => (
-            <section key={year} className="mb-9">
-              <div className="tl-item relative flex items-baseline gap-2.5 mb-4">
-                <span aria-hidden className="tl-dot absolute -left-6 top-1/2 -translate-y-1/2 w-[9px] h-[9px] rounded-full border-2 border-[var(--yh-accent)] bg-[var(--dash-card)]" />
-                <h2 className="serif text-[22px] font-semibold tracking-tight leading-none">{year}</h2>
-                <span className="mono text-[10px] tracking-[0.16em] uppercase text-[var(--yh-muted)]">{t.postsCount2(arr.length)}</span>
-                <span aria-hidden className="flex-1 h-px bg-[var(--yh-border)] self-center" />
+        <div className="w-full mx-auto px-5 pb-14 flex-1">
+          <div ref={tlRef} className={`tl relative ml-1 pl-6 ${armed ? "tl-armed" : ""}`}>
+            <span aria-hidden className="absolute left-[4px] top-1.5 h-[calc(100%-10px)] w-px bg-[var(--yh-border)]/75" />
+            <span
+              aria-hidden
+              className="absolute left-[4px] top-1.5 h-[calc(100%-10px)] w-px bg-[var(--yh-accent)] origin-top will-change-transform"
+              style={{ transform: `scaleY(${grow})`, transition: "transform 120ms linear" }}
+            />
+
+            {filteredYears.map(([year, arr]) => (
+              <section key={year} className="mb-10">
+                <div className="tl-item relative flex items-baseline gap-2.5 mb-4">
+                  <span aria-hidden className="tl-dot absolute -left-6 top-1/2 -translate-y-1/2 w-[9px] h-[9px] rounded-full border border-[var(--yh-accent)] bg-[var(--yh-bg)]" />
+                  <h2 className="serif text-[24px] font-semibold tracking-tight leading-none">{year}</h2>
+                  <span className="mono text-[10px] tracking-[0.16em] uppercase text-[var(--yh-muted)]/75">
+                    {t.postsCount2(arr.length)}
+                  </span>
+                </div>
+                <div className="divide-y divide-[var(--yh-border)]/45 border-t border-[var(--yh-border)]/45">
+                  {arr.map((p: any, i: number) => {
+                    const md = mdInSiteTz(p.publishedAt || p.createdAt);
+                    const title = lang === "zh" ? p.titleZh || p.title : p.title;
+                    const catName = typeof p.category === "string" ? p.category : p.category?.name || "";
+                    return (
+                      <Link
+                        key={p.id}
+                        href={`/m/posts/${p.id}`}
+                        className="tl-item group relative flex items-center gap-3 min-h-[48px] py-2.5 transition-opacity active:opacity-60"
+                        style={{ transitionDelay: `${(i % 8) * 45}ms` }}
+                      >
+                        <span aria-hidden className="tl-dot absolute -left-[22px] top-1/2 -translate-y-1/2 w-[5px] h-[5px] rounded-full" />
+                        <span className="mono text-[11px] tabular-nums text-[var(--yh-muted)] w-11 shrink-0">{md}</span>
+                        <span className="text-[14px] text-[var(--yh-text)] truncate flex-1">{title}</span>
+                        {catName && (
+                          <span className="mono text-[10px] tracking-[0.12em] uppercase text-[var(--yh-muted)]/75 shrink-0">
+                            {mCatLabel(catName, t)}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+
+            {filteredYears.length === 0 && (
+              <div className="py-4">
+                <EmptyState
+                  title={t.emptyFiltered}
+                  hint={t.emptyFilteredHint}
+                  action={
+                    q ? (
+                      <button
+                        type="button"
+                        onClick={() => setQ("")}
+                        className="min-h-[48px] px-4 mono text-xs tracking-[0.14em] uppercase text-[var(--yh-muted)] underline underline-offset-4 active:opacity-60 transition-colors"
+                      >
+                        {t.clearFilters}
+                      </button>
+                    ) : undefined
+                  }
+                />
               </div>
-              <div>
-                {arr.map((p: any, i: number) => {
-                  const md = mdInSiteTz(p.publishedAt || p.createdAt);
-                  const title = lang === "zh" ? p.titleZh || p.title : p.title;
-                  return (
-                    <Link
-                      key={p.id}
-                      href={`/m/posts/${p.id}`}
-                      className="tl-item group relative flex items-center gap-3 min-h-[48px] py-2.5 pr-1 transition-colors hover:bg-[var(--yh-bg)]/50 active:bg-[var(--yh-bg)]/60"
-                      style={{ transitionDelay: `${(i % 8) * 55}ms` }}
-                    >
-                      <span aria-hidden className="tl-dot absolute -left-6 top-1/2 -translate-y-1/2 w-[6px] h-[6px] rounded-full" />
-                      <span className="mono text-[11px] tabular-nums text-[var(--yh-muted)] w-11 shrink-0">{md}</span>
-                      <span className="text-sm truncate flex-1 group-hover:text-[var(--yh-accent)] group-active:text-[var(--yh-accent)] transition-colors">{title}</span>
-                      <span className="mono text-[10px] px-2 py-0.5 border border-[var(--yh-border)] bg-[var(--dash-card)] shrink-0">
-                        {mCatLabel(p.category, t)}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-          {filteredYears.length === 0 && (
-            <div className="py-4">
-              <EmptyState
-                title={t.emptyFiltered}
-                hint={t.emptyFilteredHint}
-                action={
-                  q ? (
-                    <button
-                      onClick={() => setQ("")}
-                      className="min-h-[48px] px-4 text-sm border border-[var(--yh-border)] bg-[var(--dash-card)] text-[var(--yh-muted)] hover:text-[var(--yh-text)] hover:border-[var(--yh-muted)] active:opacity-70 transition-colors rounded-none"
-                    >
-                      {t.clearFilters}
-                    </button>
-                  ) : undefined
-                }
-              />
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
       </main>
       <MFooter desktopHref="/archive" />
     </div>

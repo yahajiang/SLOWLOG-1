@@ -8,7 +8,7 @@ import { getSiteUrlSync } from "@/lib/site-url";
  *
  * 三条 disallow 的理由：/dashboard 与 /m/dashboard 已经各自 robots:noindex
  * （app/dashboard/layout.tsx:9、app/m/dashboard/layout.tsx:10），但 noindex 不省
- * 抓取配额；/api 下有 NextAuth 与 bearer 通路，被爬一次就多一次无谓鉴权。
+ * 抓取配额；/api 下全是鉴权与写接口，被爬一次就多一次无谓鉴权。
  * 只信 env 域，与 lib/site-url.ts 的单域不变式一致（禁止 Host 派生）。
  */
 export default function robots(): MetadataRoute.Robots {

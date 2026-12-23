@@ -63,8 +63,9 @@ export function ThemeToggle({ size = "md", variant = "icon" }: ThemeToggleProps)
 
   return (
     <button
+      type="button"
       onClick={toggle}
-      className={`${box} flex items-center justify-center text-[var(--yh-muted)] hover:text-[var(--yh-text)] active:bg-[var(--yh-border)] transition-colors`}
+      className={`${box} flex items-center justify-center text-[var(--yh-muted)] hover:text-[var(--yh-text)] active:opacity-60 transition-colors duration-[var(--duration-fast)]`}
       aria-label={dark ? t.themeToLight : t.themeToDark}
       title={dark ? t.themeToLight : t.themeToDark}
     >

@@ -33,13 +33,14 @@ export function LanguageSwitcher({ size = "md", ghost = false, variant = "icon" 
 
   return (
     <button
+      type="button"
       onClick={() => setLang(lang === "zh" ? "en" : "zh")}
       className={
         ghost
-          ? "mono text-[12px] tracking-[0.14em] uppercase px-3 h-12 min-w-[48px] flex items-center justify-center rounded-none text-[var(--yh-muted)] hover:text-[var(--yh-text)] hover:bg-[var(--yh-border)]/40 active:bg-[var(--yh-border)] transition-colors font-medium"
+          ? "mono text-[11px] tracking-[0.14em] uppercase px-2.5 h-12 min-w-[48px] flex items-center justify-center rounded-none text-[var(--yh-muted)] hover:text-[var(--yh-text)] active:opacity-60 transition-colors duration-[var(--duration-fast)] font-medium"
           : size === "sm"
-          ? "mono text-[12px] tracking-[0.14em] uppercase px-3 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-none border border-[var(--yh-border)] bg-[var(--dash-card)] hover:border-[var(--yh-muted)] hover:bg-[var(--dash-card)] active:bg-[var(--yh-border)] transition-colors font-medium"
-          : "mono text-[12px] tracking-[0.14em] uppercase px-3 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-none border border-[var(--yh-border)] bg-[var(--dash-card)] hover:border-[var(--yh-muted)] hover:bg-[var(--dash-card)] transition-colors font-medium"
+          ? "mono text-[11px] tracking-[0.14em] uppercase px-2.5 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-none text-[var(--yh-muted)] hover:text-[var(--yh-text)] active:opacity-60 transition-colors duration-[var(--duration-fast)] font-medium"
+          : "mono text-[11px] tracking-[0.14em] uppercase px-2.5 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-none text-[var(--yh-muted)] hover:text-[var(--yh-text)] active:opacity-60 transition-colors duration-[var(--duration-fast)] font-medium"
       }
       title={lang === "zh" ? t.switchToEn : t.switchToZh}
       aria-label={lang === "zh" ? t.switchToEn : t.switchToZh}

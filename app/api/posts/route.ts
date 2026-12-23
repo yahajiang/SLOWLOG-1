@@ -118,10 +118,6 @@ export async function POST(req: NextRequest) {
       },
     })
     revalidatePostPaths(post)
-    if (post.status === "published" && (!post.publishedAt || post.publishedAt <= new Date())) {
-      const { notifyPublishedPost } = await import("@/lib/fcm")
-      void notifyPublishedPost(post)
-    }
     return NextResponse.json(post)
   } catch (e: any) {
     if (e.code === "P2002") return apiError(400, "Slug 已存在")

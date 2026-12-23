@@ -236,7 +236,6 @@ export const dict = {
     dashDesktopAdmin: "桌面版后台",
     dashManageGroup: "管理",
     dashCatManage: "分类管理",
-    dashAppTokens: "App 令牌",
     dashDesktopOnlyFields: "媒体上传与文章编辑器仍需在桌面端完成。",
     catNeedName: "名称和Slug必填",
     catCreateFail: "创建失败",
@@ -261,8 +260,6 @@ export const dict = {
     catEmpty: "暂无分类",
     catDelTitle: "删除分类？",
     catDelDesc: "若该分类下有文章将无法删除。",
-    dashTokensHint: "为 Android App 生成长期 API Token，并查看推送设备。",
-    dashTokensOnceWarn: "明文只显示一次，离开本页后无法再取回；撤销后该令牌的写操作立即失效。",
     dashEditOnDesktop: "完整编辑请使用桌面版",
     dashNewOnDesktop: "新建文章请使用桌面版",
     dashSearchFull: "搜索标题、摘要、标签...",
@@ -596,7 +593,6 @@ export const dict = {
     dashDesktopAdmin: "Desktop admin",
     dashManageGroup: "Manage",
     dashCatManage: "Categories",
-    dashAppTokens: "App tokens",
     dashDesktopOnlyFields: "Media upload and the post editor still require desktop.",
     catNeedName: "Name and Slug are required",
     catCreateFail: "Create failed",
@@ -621,9 +617,6 @@ export const dict = {
     catEmpty: "No categories yet",
     catDelTitle: "Delete this category?",
     catDelDesc: "Cannot delete if this category has posts.",
-    dashTokensHint: "Issue long-lived API tokens for the Android App and review push devices.",
-    dashTokensOnceWarn:
-      "The plaintext is shown only once and cannot be recovered after you leave this page; revoking a token invalidates its writes immediately.",
     dashEditOnDesktop: "Full editing on desktop",
     dashNewOnDesktop: "Create posts on desktop",
     dashSearchFull: "Search title, excerpt, tags...",
@@ -931,7 +924,6 @@ export type Dict = {
   dashDesktopAdmin: string;
   dashManageGroup: string;
   dashCatManage: string;
-  dashAppTokens: string;
   dashDesktopOnlyFields: string;
   catNeedName: string;
   catCreateFail: string;
@@ -956,8 +948,6 @@ export type Dict = {
   catEmpty: string;
   catDelTitle: string;
   catDelDesc: string;
-  dashTokensHint: string;
-  dashTokensOnceWarn: string;
   dashEditOnDesktop: string;
   dashNewOnDesktop: string;
   dashSearchFull: string;

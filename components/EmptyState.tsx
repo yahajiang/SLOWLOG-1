@@ -12,13 +12,13 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="border border-dashed border-[var(--yh-border)] bg-[var(--dash-card)]/60 px-8 py-12 text-center rounded-none">
-      <div className="w-10 h-10 mx-auto mb-3 border border-[var(--yh-border)] bg-[var(--dash-card)] flex items-center justify-center serif italic text-[15px] text-[var(--yh-muted)] rotate-[-4deg]" aria-hidden>
+    <div className="border border-dashed border-[var(--yh-border)]/80 px-8 py-14 text-center rounded-none">
+      <p className="serif italic text-[20px] text-[var(--yh-muted)]/70 mb-2" aria-hidden>
         ∅
-      </div>
-      <p className="text-sm font-medium text-[var(--yh-text)]">{title}</p>
-      {hint && <p className="text-xs text-[var(--yh-muted)] mt-1.5">{hint}</p>}
-      {action && <div className="mt-4 flex justify-center">{action}</div>}
+      </p>
+      <p className="serif text-[16px] font-medium text-[var(--yh-text)]">{title}</p>
+      {hint && <p className="text-[13px] text-[var(--yh-muted)] mt-1.5">{hint}</p>}
+      {action && <div className="mt-5 flex justify-center">{action}</div>}
     </div>
   );
 }

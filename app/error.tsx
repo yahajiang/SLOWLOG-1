@@ -26,45 +26,38 @@ export default function Error({
       <span aria-hidden className="tick tick-bl" />
       <span aria-hidden className="tick tick-br" />
 
-      <div className="relative w-full max-w-lg text-center flex flex-col items-center">
-        {/* 断线：一条被菱形断开的分隔线 */}
-        <div className="flex items-center gap-3 w-full max-w-sm mb-7" aria-hidden>
+      <div className="relative w-full max-w-lg text-center flex flex-col items-center animate-[fadeInUp_0.5s_var(--ease-out)_both]">
+        <div className="flex items-center gap-3 w-full max-w-xs mb-8" aria-hidden>
           <span className="flex-1 h-px bg-[var(--yh-border)]" />
-          <span className="w-[7px] h-[7px] rotate-45 border border-[#C2543A]" style={{ backgroundColor: "rgba(194,84,58,0.18)" }} />
+          <span className="w-2 h-2 rotate-45 border border-[var(--dash-danger)] bg-[var(--dash-danger-soft)]" />
           <span className="flex-1 h-px bg-[var(--yh-border)]" />
         </div>
 
-        <span
-          className="w-14 h-14 rounded-full bg-[var(--yh-text)] text-[var(--yh-bg)] flex items-center justify-center serif italic text-[20px] shadow-[var(--shadow-float)] rotate-[-5deg]"
-          aria-hidden
-        >
-          S
-        </span>
-
-        <h1 className="serif text-[30px] font-semibold tracking-tight mt-6">{t.errorTitle}</h1>
-        <p className="text-sm text-[var(--yh-muted)] mt-3 leading-relaxed max-w-sm">
+        <h1 className="serif text-[30px] font-semibold tracking-tight">{t.errorTitle}</h1>
+        <p className="text-[14px] text-[var(--yh-muted)] mt-3 leading-[1.8] max-w-sm">
           {error.message || (zh ? "发生了未知错误，请稍后重试。" : "An unknown error occurred. Please try again in a moment.")}
         </p>
         {error.digest && (
           <p className="mono text-[10px] tracking-[0.22em] uppercase text-[var(--yh-muted)]/60 mt-3">ERR · {error.digest}</p>
         )}
 
-        <div className="flex items-center gap-3 flex-wrap justify-center mt-8">
+        <div className="flex items-center gap-6 flex-wrap justify-center mt-9">
           <button
+            type="button"
             onClick={reset}
-            className="px-6 py-2.5 bg-[var(--yh-text)] text-[var(--yh-bg)] text-[12px] tracking-[0.14em] uppercase hover:bg-[var(--yh-accent)] transition-colors min-h-[48px]"
+            className="px-6 py-2.5 bg-[var(--yh-text)] text-[var(--yh-bg)] mono text-[11px] tracking-[0.16em] uppercase hover:bg-[var(--yh-accent)] transition-colors min-h-[48px]"
           >
             {t.errorRetry}
           </button>
           <Link
             href="/"
-            className="px-6 py-2.5 border border-[var(--yh-border)] bg-[var(--dash-card)] text-[12px] tracking-[0.14em] uppercase text-[var(--yh-muted)] hover:text-[var(--yh-text)] hover:border-[var(--yh-muted)] transition-colors min-h-[48px] flex items-center"
+            className="mono text-[11px] tracking-[0.16em] uppercase text-[var(--yh-muted)] hover:text-[var(--yh-text)] underline underline-offset-4 decoration-[var(--yh-border)] hover:decoration-[var(--yh-text)] transition-colors min-h-[48px] inline-flex items-center"
           >
             {t.notFoundBack}
           </Link>
         </div>
 
-        <p className="mono text-[11px] tracking-wide text-[var(--yh-muted)]/55 mt-12">{t.footerTagline}</p>
+        <p className="serif italic text-[14px] text-[var(--yh-muted)]/60 mt-12">{t.footerTagline}</p>
       </div>
     </div>
   );

@@ -99,16 +99,16 @@ export type CredentialCheck =
   | { ok: false; reason: "invalid" | "rate_limited" }
 
 /**
- * 凭据校验 —— **Web 登录与 App「用邮箱+密码换 API Token」共享同一份实现**。
+ * 凭据校验 —— **Web 登录的唯一实现**。
  *
- * ## 为什么抽出来而不是让新接口自己写一遍
+ * ## 为什么抽出来而不是让调用方自己写一遍
  * 这段逻辑里真正有价值的是**限流**：双维度计数（IP 为主闸、email 为辅）、
  * 超阈值只做渐进延迟而不硬锁（避免限流器反过来成为锁死管理员的 DoS 工具）、
  * 正确凭据永远可以登录。任何一次「照着写一遍」都会立刻退化成
  * 「可被爆破」或「可被 DoS」，而且是静默的 —— 所以要复用的是它，不是密码比对。
  *
  * 返回值刻意不用 NextAuth 的 User 形状：Web 登录靠 `needsPasswordChange` 决定
- * 是否强制改密，App 换取 Token 也用它拒掉「还在用默认密码」的账号。
+ * 是否强制改密（改密前的会话不允许调写接口）。
  *
  * ⚠️ `prisma` 保持**动态 import**：静态 import 会让 middleware/edge 打包链
  * 拉入 pg（见原 authorize 里的注释）。
@@ -129,8 +129,7 @@ export async function verifyCredentials(
 
   // ── 账号归一化（2026-09-21）：支持「用户名」登录 ──────────────────
   // Web 登录表单本就把不带 @ 的输入补全成 `用户名@slowlog.dev` 再提交；
-  // 把同一约定下沉到这里，App 的换取 Token 接口（/api/app/auth/token）
-  // 就能直接收用户名 —— 两端行为一致，且对已传完整邮箱的调用零影响。
+  // 把同一约定下沉到这里，任何调用方（含将来的服务端脚本）都能直接收用户名。
   // 必须在 emailKey 之前归一化，否则限流的「辅助维度」会把
   // `admin` 和 `admin@slowlog.dev` 记成两个账号（各算各的失败次数）。
   const mail = normalizeLoginEmail(email)
@@ -204,7 +203,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     Credentials({
       credentials: { email: {}, password: {} },
       async authorize(creds, request) {
-        // 全部逻辑收在 verifyCredentials 里，与 App 换取 Token 共用。
+        // 全部逻辑收在 verifyCredentials 里。
         // NextAuth 只关心「有没有这个人」，失败原因（凭据错 / 限流）在此不可区分。
         const r = await verifyCredentials(
           (creds?.email as string) ?? "",

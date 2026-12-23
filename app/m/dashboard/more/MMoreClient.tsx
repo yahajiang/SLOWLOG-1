@@ -110,13 +110,6 @@ export default function MobileMorePage() {
             <span className="text-sm text-[var(--dash-text)]">{t.dashCatManage}</span>
             <ChevronRight className="w-4 h-4 text-[var(--dash-muted)]" aria-hidden />
           </Link>
-          <Link
-            href="/m/dashboard/tokens"
-            className="flex items-center justify-between px-4 py-3 min-h-[56px] active:opacity-70"
-          >
-            <span className="text-sm text-[var(--dash-text)]">{t.dashAppTokens}</span>
-            <ChevronRight className="w-4 h-4 text-[var(--dash-muted)]" aria-hidden />
-          </Link>
         </div>
         <p className="px-4 pb-3 text-[11px] leading-relaxed text-[var(--dash-muted)]">
           {t.dashDesktopOnlyFields}

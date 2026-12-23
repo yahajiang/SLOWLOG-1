@@ -70,13 +70,25 @@ const nextConfig = {
           // script-src 与渲染侧白名单（safeColor/safeHref/safeImgSrc）负责。
         ],
       },
-      {
-        // 静态资源长缓存
-        source: '/(.*)\\.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
-        ],
-      },
+      ...(process.env.NODE_ENV === 'production'
+        ? [
+            {
+              // 静态资源长缓存：仅生产构建（带内容 hash）生效；dev 模式下 chunk 无 hash，
+              // 若加 immutable 会导致浏览器永久缓存旧 JS 并引发水合报错。
+              source: '/(.*)\\.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)',
+              headers: [
+                { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+              ],
+            },
+          ]
+        : [
+            {
+              source: '/_next/static/(.*)',
+              headers: [
+                { key: 'Cache-Control', value: 'no-store, must-revalidate' },
+              ],
+            },
+          ]),
 
       {
         // Dashboard list API - 列表数据，浏览器+CDN 都可缓存

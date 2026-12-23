@@ -150,10 +150,10 @@
 
 **移动端是「同一套设计的另一种呼吸」**：
 - 手机 UA 自动进入 `/m` 平行树，地址栏不变；**平板（iPad / Android 平板，或 `view=tablet`）进入 `/t` 平板树**——结构与桌面同构（用户定策「平板风格同桌面端」），只解决「装得下」与「对齐」。
-- `/m` 覆盖首页、归档、文章、登录；移动后台（概览/文章/随想/更多/设置，另加「更多」里的分类管理与 App 令牌两页）**已接中英词典**——唯一接缝是复用的 `TokenManager` 内部仍是「桌面后台保持中文」口径，所以 `/m/dashboard/tokens` 是半双语；图片上传与文章编辑器仍引导回桌面端。
+- `/m` 覆盖首页、归档、文章、登录；移动后台（概览/文章/随想/更多/设置，另加「更多」里的分类管理）**已接中英词典**——唯一接缝是复用的组件内部仍是「桌面后台保持中文」口径；图片上传与文章编辑器仍引导回桌面端。
 - SEO 权重收敛到桌面地址：移动页 `/m` canonical 指向桌面、平板页 `/t` 走 `noindex,follow`——2026-09-30 起 `/t` **同时**指回桌面 canonical，「与 /m 同策略」这句话这才成立。站点级补 `self-canonical`（`/`、`/archive`）与 `app/robots.ts`（此前 `/robots.txt` 实为 404）。站点地图与 RSS 只收录桌面 URL。
 - 任意移动页页脚都有「桌面版」按钮，偏好以 cookie 记忆一年，双向切换不迷路。
-- 组件规格：`MHeader` h-14 吸顶（S 标 + 品牌 + EN，可展开搜索）；`MHome` 搜索顶栏 + 分类横滑（h-12，2026-09-28 起）+ Hero + 单列列表 + 随想 + 时间线；`MPost` mini 顶栏 + 全宽正文 + 抽屉目录 + 纵向上下篇；`MFooter` 纵向堆叠链接 + 「桌面版」按钮；移动后台以 `MDashNav` 底部导航串起 **5 个 Tab**（概览/文章/随想/更多/设置），分类管理与 App 令牌从「更多」页的「管理」段进入。折叠节奏与桌面同规：随想默认 4 条可展开，时间线固定 8 条、出口去归档。
+- 组件规格：`MHeader` h-14 吸顶（S 标 + 品牌 + EN，可展开搜索）；`MHome` 搜索顶栏 + 分类横滑（h-12，2026-09-28 起）+ Hero + 单列列表 + 随想 + 时间线；`MPost` mini 顶栏 + 全宽正文 + 抽屉目录 + 纵向上下篇；`MFooter` 纵向堆叠链接 + 「桌面版」按钮；移动后台以 `MDashNav` 底部导航串起 **5 个 Tab**（概览/文章/随想/更多/设置），分类管理从「更多」页的「管理」段进入。折叠节奏与桌面同规：随想默认 4 条可展开，时间线固定 8 条、出口去归档。
 
 ---
 
@@ -195,7 +195,7 @@
 | **归档 /archive** | 53px 顶栏（同文章页）+ 标题区 + 年份卡列表 | 标题 serif 32px；mono 描述「N 篇 · M 个年份」；按年分组的直角卡，行 = mono 日期 + 标题（hover 强调色下划线）+ 分类徽标 + 时长（sm 起显示）；顶部搜索即时过滤标题/分类，过滤生效时在描述尾巴追加「· 筛选 N」（`t.filteredCount`，桌面/平板/移动三树同口径，2026-10-01 补齐桌面）；搜索框走 `inputCls("lg","front","pl-10")`，图标让位 40px 左内边距；**「清除筛选」只留一个**：有结果时是描述行尾的下划线文字链，零结果时让位给空态卡里的 48px 按钮（`filteredYears.length > 0` 才渲染页头那条），两处同吃 `t.clearFilters`；「分类 / 搜索」两个前缀走 `t.filterCategory` / `t.filterQuery`，空态标题与提示复用字典里原本躺着没人用的 `t.emptyFiltered` / `t.emptyFilteredHint` |
 | **登录 /login** | 全屏纸面居中，`max-w-sm` 直角卡 | 用户名可只填前缀（自动补全域名）；输入 focus 加深边框；改密成功显示绿色回执条；错误红条 + 按钮 loading；成功进入后台。⚠️ **这页必须动态渲染**：`LoginForm` 用了 `useSearchParams()`，页面一旦被预渲染，`<Suspense fallback={null}>` 会叫首屏 HTML 只剩 `null` —— 实测旧版 `○ /login` 的 HTML 里连 `<form>` 都没有，整张卡要等 JS 水合，慢链路就表现为"页面开了却输不了、刷新一下才正常"。现 `/login` 与 `/m/login` 均 `force-dynamic`（路由表 `ƒ`），缓存退回 `no-store`（原本还带 `s-maxage=60 + SWR≈1 年`）。登录提交收在 `lib/login-shared.ts` 一处：桌面/移动两个表单不再各写一遍 signIn；`signIn` 取不到 providers 时返回 undefined（库里写着 TODO），旧代码只判 `res?.error` 会把它当成功并被中间件弹回；成功改用 `location.assign` 整页导航（后台首屏是多个 DB 查询串起来的 RSC 渲染，`router.push` 期间只有「登录中…」没有浏览器进度）；凭据退避延时挪到**确认失败之后**，作者输错 5 次后拿正确密码不再被罚睡 3s |
 | **404** | 全屏居中 | 巨号「404」用极淡墨色压住情绪；一句解释 + 返回首页黑按钮 |
-| **加载态** | S 标 + 骨架卡 + 标语 | 主站：shimmer 骨架三条（200ms 级联）+ accent 呼吸点 + 「加载中」mono；后台：**18 个**路由级 loading（桌面后台 8 + 移动后台 7 + 三树组级壳 3；2026-09-28 起含 `/dashboard/tokens`，09-30 起含 `/m/dashboard/{categories,tokens}`，10-01 补 `/m/dashboard/settings`）——S 标紧凑行 + shimmer 扫光骨架按页面真实占位取形（概览统计卡 / 列表搜索条 / 随想输入条 / 媒体网格 / 分类表单 / 设置字段 / 改密表单，移动端 compact），导航切换零空白；后台壳的「加载中」小标此前硬编码中文——不是 RSC 限制无处可改：`DashLoading` 纯展示，加 `"use client"` 建一层客户端边界即可走 `t.loading`，与主站壳 `LoadingShell`（早就是 client + `t.loading`）同一口径。17 个加载态文件因此全部双语；⚠️ 后台在登录之后，本次只过了构建与类型，未做视觉复测 |
+| **加载态** | S 标 + 骨架卡 + 标语 | 主站：shimmer 骨架三条（200ms 级联）+ accent 呼吸点 + 「加载中」mono；后台：路由级 loading 按页铺开（桌面后台 + 移动后台 + 三树组级壳，App 下线后删掉 `/dashboard/tokens` 与 `/m/dashboard/tokens` 两个），当前 `loading.tsx` 共 **16** 个——S 标紧凑行 + shimmer 扫光骨架按页面真实占位取形（概览统计卡 / 列表搜索条 / 随想输入条 / 媒体网格 / 分类表单 / 设置字段 / 改密表单，移动端 compact），导航切换零空白；后台壳的「加载中」小标此前硬编码中文——不是 RSC 限制无处可改：`DashLoading` 纯展示，加 `"use client"` 建一层客户端边界即可走 `t.loading`，与主站壳 `LoadingShell`（早就是 client + `t.loading`）同一口径。17 个加载态文件因此全部双语；⚠️ 后台在登录之后，本次只过了构建与类型，未做视觉复测 |
 | **出错边界** | 全屏居中，红色警示图标 | 展示错误信息 + 重试按钮；后台有独立边界，前台不被后台错误波及 |
 
 这些页面共用同一张纸、同一套直角与 mono 小标——**低频页面也是品牌**。
@@ -221,7 +221,7 @@
 - **跟随类微动效不并档（刻意留）**：`TableOfContents` 250ms、`TocDrawer` 160ms linear、`ArchiveClient`/`MArchive` 120ms、`ColorPicker` `duration-100` —— 贴着指针与滚动走，套进 180/220/300 会明显延迟，属另一类时长，不动；界面级过渡才走 `--duration-*`。
 - **空态家族**：统一 `border-dashed` 直角卡 + 一句解释 + 一个出口——搜索无果给「清除筛选」；无文章给后台引导；只有 1 篇推荐时温和提示；归档/随想/分类/媒体库各有安静文案。
 - **骨架屏**：永远不让用户对着白屏。
-- **骨架不是异常状态的替身（2026-10-01）**：后台 9 个首屏加载此前各写一条 `fetch().then(r=>r.json())`——既不判 `r.ok` 也没有 `catch`，于是会话过期(401)、服务端 500、断网任何一种失败都不会把 `loading` 置回 false，用户看到的就是骨架屏转到天荒地老。现收口到唯一实现 `lib/admin-fetch.ts`（`loadList` / `loadObject`，永不 reject，返回 `{ data, total, error }`），失败一律渲染 `components/ui/ListError`（说明 + 重试按钮，走危险色 soft/border 档），与"空数据"的安静文案彻底分开；`TokenManager` 的令牌/设备读取也补齐（原来 `if (res.ok)` 直接把失败画成"暂无令牌")。后台树内 `then(r=>r.json())` 裸链残留 **0**。
+- **骨架不是异常状态的替身（2026-10-01）**：后台 9 个首屏加载此前各写一条 `fetch().then(r=>r.json())`——既不判 `r.ok` 也没有 `catch`，于是会话过期(401)、服务端 500、断网任何一种失败都不会把 `loading` 置回 false，用户看到的就是骨架屏转到天荒地老。现收口到唯一实现 `lib/admin-fetch.ts`（`loadList` / `loadObject`，永不 reject，返回 `{ data, total, error }`），失败一律渲染 `components/ui/ListError`（说明 + 重试按钮，走危险色 soft/border 档），与"空数据"的安静文案彻底分开（起初连令牌/设备读取也补过这一层，该页已随 App 下线删除）。后台树内 `then(r=>r.json())` 裸链残留 **0**。
 - **动效单一实现（2026-10-01）**：`Dialog`/`FormField`/`Toast` 三个组件各自在 JSX 里塞 `<style>` 注册 `@keyframes`（每次挂载重复注入，且 `Dialog` 的 `scaleIn` 与全局那份数值已经飘了：0.96 vs 0.98）——全部收进 `globals.css`，组件只引用动画名。时长字面量按档位映射到令牌：`duration-150→var(--duration-fast)`、`duration-200→var(--duration-exit)`、`duration-300→var(--duration-normal)`，全仓 tsx 内三档裸数字残留 **0**（产物 CSS 里 `transition-duration:var(--duration-*)` 三条均在）。
 - **触屏按下反馈（2026-10-01）**：移动前台与移动后台共 **30 处** 48px 触控目标只有颜色变化、没有任何按下态（点了像没点），统一补 `active:opacity-60`。
 - **灯箱**：文章内图片点击放大（黑 85% + 模糊层），支持缩放/旋转，Esc 或点遮罩关闭；只对文章容器内的图片生效。

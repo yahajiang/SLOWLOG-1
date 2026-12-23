@@ -375,27 +375,21 @@ export const CoverArt = memo(function CoverArt({
   );
   const tag = resolveTagPrimary(tags);
   const aspect = ratio === "wide" ? "aspect-[16/10]" : "aspect-[16/9]";
-  // 每篇封面相位/周期微差 → 元素各自轻缓、互不同步
-  const motionVars = {
-    "--cm-dur": `${7 + (variant % 5) * 0.7}s`,
-    "--cm-delay": `${(0.6 + variant4 * 0.45).toFixed(2)}s`,
-  } as React.CSSProperties;
-
   return (
     <div
       aria-hidden="true"
-      className={`group relative w-full overflow-hidden rounded-none ${aspect} cover cover-loop art-${cat} ${noBorder ? "" : "border border-[var(--yh-border)]"} ${className}`}
+      className={`group relative w-full overflow-hidden rounded-none ${aspect} cover art-${cat} ${noBorder ? "" : "border border-[var(--yh-border)]/80"} ${className}`}
       style={{ backgroundColor: palette.paper }}
     >
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           backgroundImage: `repeating-linear-gradient(0deg, transparent, transparent 5px, ${palette.wash} 5px, ${palette.wash} 6px)`,
-          opacity: 0.045,
+          opacity: 0.035,
         }}
       />
-      <div className="absolute top-0 left-4 right-4 h-px" style={{ backgroundColor: palette.ink, opacity: 0.08 }} />
-      <div className="absolute inset-0 cover-inner" style={motionVars}>
+      <div className="absolute top-0 left-4 right-4 h-px" style={{ backgroundColor: palette.ink, opacity: 0.06 }} />
+      <div className="absolute inset-0 cover-inner transition-opacity duration-[var(--duration-normal)] ease-[var(--ease-out)] group-hover:opacity-90">
         <Collage
           layout={layout}
           pal={palette}
@@ -407,10 +401,10 @@ export const CoverArt = memo(function CoverArt({
           abbr={abbr}
         />
       </div>
-      <span className="absolute bottom-5 left-4 right-4 h-px" style={{ backgroundColor: palette.ink, opacity: 0.12 }} />
+      <span className="absolute bottom-5 left-4 right-4 h-px" style={{ backgroundColor: palette.ink, opacity: 0.1 }} />
       <span
-        className="absolute bottom-1.5 left-4 right-4 mono text-[9px] tracking-[0.14em] select-none"
-        style={{ color: palette.ink, opacity: 0.4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+        className="absolute bottom-1.5 left-4 right-4 mono text-[9px] tracking-[0.16em] select-none"
+        style={{ color: palette.ink, opacity: 0.36, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
       >
         {`${abbr} · ${noNum}${tag ? ` · ${String(tag).replace(/[[\]]/g, "").toUpperCase()}` : ""}`}
       </span>

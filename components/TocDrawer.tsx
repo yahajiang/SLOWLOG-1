@@ -74,55 +74,44 @@ export function TocDrawer({
   return createPortal(
     <>
       <button
+        type="button"
         onClick={() => setOpen(true)}
-        className={`${hideOnLg ? "lg:hidden " : ""}fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-4 z-40 w-12 h-12 bg-[var(--yh-text)] text-[var(--yh-bg)] rounded-none shadow-[var(--shadow-float)] flex items-center justify-center active:opacity-90`}
+        className={`${hideOnLg ? "lg:hidden " : ""}fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-4 z-40 w-12 h-12 glass-surface text-[var(--yh-text)] border rounded-none flex items-center justify-center active:opacity-60 transition-opacity`}
         aria-label="TOC"
         hidden={open}
       >
-        <List className="w-5 h-5" />
-        <span className="absolute -top-1 -right-1 mono text-[10px] bg-[var(--yh-accent)] text-[var(--yh-bg)] w-5 h-5 rounded-none flex items-center justify-center border-2 border-[var(--yh-bg)]">
-          {headings.length}
-        </span>
+        <List className="w-[18px] h-[18px] stroke-[1.6]" />
       </button>
       {open && (
-        <div className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm ${closing ? "mask-out" : "mask-in"}`} onClick={requestClose}>
+        <div className={`fixed inset-0 z-50 bg-black/30 backdrop-blur-md ${closing ? "mask-out" : "mask-in"}`} onClick={requestClose}>
           <div
-            className={`absolute bottom-0 inset-x-0 bg-[var(--dash-card)] rounded-none shadow-[var(--shadow-float)] border-t border-[var(--yh-border)] max-h-[75vh] flex flex-col pb-[env(safe-area-inset-bottom)] ${closing ? "sheet-out" : "sheet-in"}`}
+            className={`absolute bottom-0 inset-x-0 glass-dialog rounded-none border-t max-h-[75vh] flex flex-col pb-[env(safe-area-inset-bottom)] ${closing ? "sheet-out" : "sheet-in"}`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex justify-center pt-3 pb-2">
-              <span className="w-10 h-1 rounded-none bg-[var(--yh-muted)]" />
-            </div>
-            <div className="px-4 pb-2 flex items-center justify-between">
-              <p className="text-[11px] font-medium tracking-widest uppercase text-[var(--yh-muted)]">
-                {t.onThisPage} · {headings.length}
+            <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-[var(--yh-border)]/60">
+              <p className="mono text-[11px] font-medium tracking-[0.18em] uppercase text-[var(--yh-muted)]">
+                {t.onThisPage} · {Math.round(progress * 100)}%
               </p>
               <button
+                type="button"
                 onClick={requestClose}
-                className="mono text-[11px] px-3 py-2 rounded-none border border-[var(--yh-border)] bg-[var(--dash-card)] text-[var(--yh-muted)] hover:text-[var(--yh-text)] hover:border-[var(--yh-muted)] transition-colors min-h-[48px]"
+                className="mono text-[11px] tracking-[0.14em] uppercase px-2 text-[var(--yh-muted)] hover:text-[var(--yh-text)] active:opacity-60 transition-colors min-h-[48px] inline-flex items-center"
               >
                 {t.collapseThoughts}
               </button>
             </div>
 
-            {/* 目录进度条：文末必须能打满 100% */}
-            <div className="px-4 pb-3">
-              <div className="h-[3px] bg-[var(--yh-border)]/70 overflow-hidden">
-                <div
-                  className="h-full origin-left bg-[var(--yh-accent)]"
-                  style={{
-                    transform: `scaleX(${progress})`,
-                    transition: "transform 160ms linear",
-                  }}
-                />
-              </div>
-              <p className="mono text-[10px] tabular-nums text-[var(--yh-muted)]/80 mt-1.5 text-right">
-                {Math.round(progress * 100)}%
-              </p>
+            <div className="h-[2px] bg-[var(--yh-border)]/50 overflow-hidden">
+              <div
+                className="h-full origin-left bg-[var(--yh-accent)]"
+                style={{
+                  transform: `scaleX(${progress})`,
+                  transition: "transform 160ms linear",
+                }}
+              />
             </div>
 
-            {/* min-h-0：flex 子项默认 min-height:auto，不加则最后一项被裁且滚不动 */}
-            <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pb-6 space-y-1">
+            <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 pb-6 space-y-0.5">
               {headings.map((h, idx) => {
                 const isActive = idx === activeIdx;
                 return (
@@ -133,22 +122,14 @@ export function TocDrawer({
                     onClick={(e) => {
                       e.preventDefault();
                       requestClose();
-                      // 等抽屉退场动画结束后再滚动
                       setTimeout(() => scrollToHeading(h.id), 220);
                     }}
-                    className={`flex items-center gap-2 text-[15px] leading-snug py-3 px-3 rounded-none min-h-[48px] transition-colors active:bg-[var(--yh-border)] ${
+                    className={`flex items-center gap-3 text-[14.5px] leading-snug py-3 px-2 rounded-none min-h-[48px] transition-colors active:opacity-60 ${
                       isActive
-                        ? "text-[var(--yh-accent)] bg-[var(--yh-accent)]/[0.07] font-medium"
-                        : "text-[var(--yh-muted)] hover:text-[var(--yh-text)] hover:bg-[var(--yh-bg)]/60"
+                        ? "text-[var(--yh-text)] font-medium border-l-2 border-[var(--yh-accent)] pl-3"
+                        : "text-[var(--yh-muted)] hover:text-[var(--yh-text)] border-l-2 border-transparent pl-3"
                     }`}
                   >
-                    <span
-                      className={`shrink-0 rounded-full ${
-                        isActive
-                          ? "w-1.5 h-1.5 bg-[var(--yh-accent)]"
-                          : "w-1.5 h-1.5 bg-[var(--yh-border)]"
-                      }`}
-                    />
                     {h.text}
                   </a>
                 );

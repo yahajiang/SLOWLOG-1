@@ -1,6 +1,6 @@
 {
   "name": "yohaku-editorial-blog",
-  "version": "0.5.5",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -45,7 +45,6 @@
     "@vercel/blob": "^2.8.0",
     "bcryptjs": "^3.0.3",
     "dotenv": "^17.4.2",
-    "firebase-admin": "^14.4.0",
     "lowlight": "^3.3.0",
     "lucide-react": "^0.563.0",
     "next": "^15.5.24",
