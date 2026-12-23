@@ -8,7 +8,7 @@ import { pickTagline } from "@/lib/taglines"
 import { APP_VERSION } from "@/lib/version"
 import { BackToTop } from "@/components/BackToTop"
 
-const DEFAULT_GITHUB_URL = "https://github.com/yahajiang/slowlog"
+const DEFAULT_GITHUB_URL = "https://github.com/yahajiang/SLOWLOG-1"
 
 function GitHubMark() {
   return (

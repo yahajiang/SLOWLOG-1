@@ -9,7 +9,7 @@
 > 动效四档 **180/220/300/500ms** · 交互目标前台 48px / 桌面后台密集控件 36px。
 >
 > 数字只在文末《附、速查清单》出现一处，正文不复述——同一指标在头部堆过四个中间值之后就再也读不出哪个是现状。
-> **在线预览**：[yahajiang.dpdns.org](https://yahajiang.dpdns.org/) · **项目源码**：[GitHub](https://github.com/yahajiang/SLOWLOG-1) —— 蓝图已落地为真实站点，可对照实站与源码阅读本文。
+> **项目源码**：[GitHub](https://github.com/yahajiang/SLOWLOG-1) · **内置设计展板**：`/design/showcase.html` —— 蓝图已落地为真实站点，可对照源码阅读本文。
 
 ---
 
@@ -286,8 +286,6 @@
 - 本项目（源码与设计文档，含《整站风格蓝图》《封面系统蓝图》）以 **[GNU GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html)** 许可开源；仓库根目录已附 LICENSE 全文。
 - 依 GPL-3.0：你可以自由地使用、学习、修改与再分发；任何基于本项目的衍生作品，须**同样以 GPL-3.0 发布**，并保留原版权与许可声明。
 - 设计文档等非代码内容如需独立引用，请注明出处：作者 **Yahajiang**，并附本文链接。
-- 联系：`yahajiang@gmail.com` · `github.com/yahajiang`。
-- 在线预览：[yahajiang.dpdns.org](https://yahajiang.dpdns.org/)
 - 项目源码：[GitHub · yahajiang/SLOWLOG-1](https://github.com/yahajiang/SLOWLOG-1)
 
 ---

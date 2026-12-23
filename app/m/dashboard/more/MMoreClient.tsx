@@ -14,7 +14,7 @@ import { useLang } from "@/lib/lang-context"
 import { useSiteSettings } from "@/lib/settings-context"
 import { LanguageSwitcher } from "@/components/LanguageSwitcher"
 
-const DEFAULT_GITHUB_URL = "https://github.com/yahajiang/slowlog"
+const DEFAULT_GITHUB_URL = "https://github.com/yahajiang/SLOWLOG-1"
 
 /** 移动端更多：分类/媒体浏览 + 管理入口 + 语言/GitHub/前台/桌面版/登出 */
 export default function MobileMorePage() {

@@ -28,8 +28,8 @@ function tabletTarget(pathname: string): string | null {
 }
 
 /**
- * 重定向目标应基于「请求真值」：Vercel + Cloudflare 代理链路下，nextUrl.origin
- * 可能被解析成部署域（slowlog.vercel.app——被墙，访客侧直接超时）。
+ * 重定向目标应基于「请求真值」：反向代理链路下，nextUrl.origin
+ * 可能被解析成内部托管默认域。
  *
  * P3-19（加固）：但不能无条件信任客户端可提供的 Host / X-Forwarded-Host ——
  * 它们是开放的 302 目标注入面（把访客跳到攻击者站点做钓鱼）。因此：

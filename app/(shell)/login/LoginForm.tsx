@@ -10,7 +10,7 @@ import { useSiteSettings } from "@/lib/settings-context"
 import { pickStudioMotto } from "@/lib/taglines"
 import { APP_VERSION } from "@/lib/version"
 
-const DEFAULT_GITHUB_URL = "https://github.com/yahajiang/slowlog"
+const DEFAULT_GITHUB_URL = "https://github.com/yahajiang/SLOWLOG-1"
 
 export default function LoginForm() {
   const [username, setUsername] = useState("")

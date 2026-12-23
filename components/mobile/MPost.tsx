@@ -26,15 +26,6 @@ import { useSiteSettings } from "@/lib/settings-context"
 import { PostRenderer } from "@/components/editor/PostRenderer"
 import { formatDisplayDate } from "@/lib/relative-time"
 
-const REPO_MAP: Record<string, string> = {
-  "soulsync-emotion-engine-architecture": "https://github.com/yahajiang/astrbot_plugin_soulsync",
-  "tauri-react-print-assistant": "https://github.com/yahajiang/print-assistant",
-  "soulsync-bistro-emotion-food": "https://github.com/yahajiang/astrbot_plugin_soulsync/tree/soulsync-bistro",
-  "soulsync-mirror-self-exploration": "https://github.com/yahajiang/astrbot_plugin_soulsync/tree/soulsync_mirror",
-  "soulsync-shield-prompt-injection": "https://github.com/yahajiang/astrbot_plugin_soulsync/tree/soulsync-shield",
-  "soulsync-menu-image-generator": "https://github.com/yahajiang/astrbot_plugin_soulsync/tree/soulsync-menu",
-}
-
 /** 移动端阅读页：滚动承接标题顶栏 + 排印收藏浮层 + 划词摘录 + 抽屉目录 */
 export function MPost({
   post: rawPost,
@@ -178,7 +169,7 @@ export function MPost({
   const isDark = pageConfig?.theme === "dark" || globalDark
   const showTOC = pageConfig?.layout !== "fullscreen" && pageConfig?.showTOC !== false
   const readMinutes = parseInt(post.readTime) || 5
-  const repoUrl = (prismaRaw as any)?.repoUrl || (rawPost as any)?.repoUrl || REPO_MAP[(rawPost as any)?.slug || ""] || REPO_MAP[rawPost.id]
+  const repoUrl = (prismaRaw as any)?.repoUrl || (rawPost as any)?.repoUrl
 
   return (
     <div data-m="1" className={`min-h-screen flex flex-col bg-[var(--yh-bg)] ${pageConfig?.theme === "dark" ? "dark" : ""}`}>

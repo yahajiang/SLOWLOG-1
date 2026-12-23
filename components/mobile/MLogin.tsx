@@ -10,7 +10,7 @@ import { submitCredentialLogin } from "@/lib/login-shared"
 import { pickStudioMotto } from "@/lib/taglines"
 import { APP_VERSION } from "@/lib/version"
 
-const DEFAULT_GITHUB_URL = "https://github.com/yahajiang/slowlog"
+const DEFAULT_GITHUB_URL = "https://github.com/yahajiang/SLOWLOG-1"
 
 /** 移动端登录：和纸高模糊磨砂卡片 + 极简书卷排版 + 密码显隐切换 */
 export function MLogin() {

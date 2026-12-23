@@ -57,31 +57,31 @@ export type TagSymbol = "grid" | "shield" | "doubleCircle" | "wave" | "diamond" 
 
 // 标签 → 符号形态：中英各占一键，取值只允许 TagSymbol 那几种。
 export const TAG_SYMBOL_MAP: Record<string, TagSymbol> = {
-  // 功能 — 菜单 / 生成
-  menu: "grid", 菜单: "grid", pillow: "grid", 单: "grid", image: "grid",
-  // 功能 — 防护 / 安全
+  // 网格 — 视觉 / 版式 / 图像
+  menu: "grid", 菜单: "grid", image: "grid", 图像: "grid",
+  // 防护 — 安全 / 校验
   shield: "shield", 防护: "shield", 注入: "shield", 安全: "shield", injection: "shield",
-  // 功能 — 镜像 / 自我
-  mirror: "doubleCircle", 镜像: "doubleCircle", 自我: "doubleCircle", self: "doubleCircle",
-  // 功能 — 小馆 / 美食 / 食谱
-  bistro: "wave", 小馆: "wave", 美食: "wave", 菜谱: "wave", recipe: "wave",
-  // 功能 — 心旅 / 情绪 / 启明
-  soulsync: "diamond", 心旅: "diamond", 启明: "diamond", 心境: "diamond", 心: "diamond", emotion: "diamond", 情绪: "diamond", soul: "diamond",
-  // 技术 — 打印
-  print: "window", 打印: "window", assistant: "window",
-  // 技术 — Python / AstrBot / 通用
-  python: "circle", astrbot: "circle", bot: "circle", llm: "circle", ai: "circle",
-  // 技术 — 架构 / 引擎
+  // 镜像 — 反思 / 自我 / 阅读
+  mirror: "doubleCircle", 镜像: "doubleCircle", 自我: "doubleCircle", self: "doubleCircle", reading: "doubleCircle", 阅读: "doubleCircle",
+  // 波形 — 声景 / 生活 / 节律
+  wave: "wave", rhythm: "wave", 节律: "wave", 节奏: "wave",
+  // 菱形 — 情绪 / 感知 / 思想
+  emotion: "diamond", 情绪: "diamond", soul: "diamond", 思考: "diamond", essay: "diamond", 随笔: "diamond",
+  // 视窗 — 界面 / 终端 / 打印
+  print: "window", 打印: "window", window: "window", ui: "window", 界面: "window",
+  // 同心圆 — 语言 / AI / 检索
+  python: "circle", llm: "circle", ai: "circle", search: "circle", 检索: "circle",
+  // 工程 — 架构 / 引擎
   engineering: "hex", 架构: "hex", 引擎: "hex", arch: "hex",
   // 生活 / 时间线 / 随想
   life: "wave", 生活: "wave", 随想: "wave", timeline: "wave",
   // 设计 / 排版 / 字体
-  design: "grid", 设计: "grid", typography: "grid", 字体: "grid",
+  design: "grid", 设计: "grid", typography: "grid", 字体: "grid", 排版: "grid", 留白: "grid",
   // 前端 / Web / 组件
-  frontend: "hex", 前端: "hex", web: "hex", component: "hex",
+  frontend: "hex", 前端: "hex", web: "hex", component: "hex", css: "hex", nextjs: "hex",
   // 代码片段 / 工具
   snippet: "shield", 代码: "shield", tool: "shield", utility: "shield",
-  // 安全防护（插件子分支）
+  // 安全
   security: "shield",
 };
 
@@ -101,22 +101,22 @@ export function resolveTagSymbol(tags: string[] | undefined): TagSymbol | null {
 
 // 标签 → 主体场景（8 主符号各 1 个独立 SVG 视觉），分类定色与骨架、标签定场景
 export const TAG_SCENE: Record<TagSymbol, string[]> = {
-  // 菜单/生成：2×2 田字格 + 像素扩散
-  grid: ["menu", "菜单", "image", "design", "pillow", "typography", "字体"],
-  // 防护：盾形 + 注入箭头被挡
+  // 网格：2×2 田字格
+  grid: ["menu", "菜单", "image", "design", "typography", "字体", "排版", "留白"],
+  // 防护：盾形
   shield: ["shield", "防护", "注入", "安全", "snippet", "代码", "tool"],
-  // 镜像：双圆叠影 + 反射波
-  doubleCircle: ["mirror", "镜像", "自我"],
-  // 小馆/美食/生活：层状美食 + 蒸汽 + 杯
-  wave: ["bistro", "小馆", "美食", "菜谱", "life", "生活", "随想"],
-  // 心旅/情绪/启明：菱形 + 中心点 + 放射线
-  diamond: ["soulsync", "心旅", "启明", "心境", "心", "emotion", "情绪"],
-  // 打印：窗口 + 纸出来
-  window: ["print", "打印", "assistant"],
-  // 架构/工程/前端：六边 + 内部连点
-  hex: ["engineering", "架构", "引擎", "frontend", "前端", "web", "component"],
-  // Python/AstrBot/通用：同心圆 + 中心点
-  circle: ["python", "astrbot", "bot", "llm", "ai"],
+  // 镜像：双圆叠影
+  doubleCircle: ["mirror", "镜像", "自我", "reading", "阅读"],
+  // 波形：生活/随想/节律
+  wave: ["wave", "rhythm", "节律", "节奏", "life", "生活", "随想"],
+  // 菱形：思考/随笔/感知
+  diamond: ["emotion", "情绪", "思考", "essay", "随笔"],
+  // 视窗：界面/打印
+  window: ["print", "打印", "window", "ui", "界面"],
+  // 六边：架构/工程/前端
+  hex: ["engineering", "架构", "引擎", "frontend", "前端", "web", "component", "css", "nextjs"],
+  // 同心圆：通用/AI/检索
+  circle: ["python", "llm", "ai", "search", "检索"],
 };
 
 // 解析首个标签的场景符号（已有 resolveTagSymbol），这里返回主标签字符串本身

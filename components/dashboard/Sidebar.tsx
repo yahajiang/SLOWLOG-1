@@ -24,7 +24,7 @@ import { ThemeToggle } from "@/components/ThemeToggle"
 import { BrandMark } from "@/components/ui/Panel"
 import { APP_VERSION } from "@/lib/version"
 
-const DEFAULT_GITHUB_URL = "https://github.com/yahajiang/slowlog"
+const DEFAULT_GITHUB_URL = "https://github.com/yahajiang/SLOWLOG-1"
 
 function GitHubGlyph({ className = "w-4 h-4 shrink-0" }: { className?: string }) {
   return (

@@ -58,7 +58,7 @@ export function MFooter({ desktopHref }: MFooterProps) {
             <span className="inline-flex items-center gap-3">
               <span className="opacity-35">·</span>
               <a
-                href="https://github.com/yahajiang/slowlog"
+                href="https://github.com/yahajiang/SLOWLOG-1"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-[var(--yh-text)] transition-colors min-h-[48px] inline-flex items-center gap-1.5 active:opacity-60"

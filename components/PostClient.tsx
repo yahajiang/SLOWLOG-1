@@ -38,15 +38,6 @@ const PostRenderer = dynamic(() => import("./editor/PostRenderer").then((m) => m
   ssr: false,
 })
 
-const REPO_MAP: Record<string, string> = {
-  "soulsync-emotion-engine-architecture": "https://github.com/yahajiang/astrbot_plugin_soulsync",
-  "tauri-react-print-assistant": "https://github.com/yahajiang/print-assistant",
-  "soulsync-bistro-emotion-food": "https://github.com/yahajiang/astrbot_plugin_soulsync/tree/soulsync-bistro",
-  "soulsync-mirror-self-exploration": "https://github.com/yahajiang/astrbot_plugin_soulsync/tree/soulsync_mirror",
-  "soulsync-shield-prompt-injection": "https://github.com/yahajiang/astrbot_plugin_soulsync/tree/soulsync-shield",
-  "soulsync-menu-image-generator": "https://github.com/yahajiang/astrbot_plugin_soulsync/tree/soulsync-menu",
-}
-
 export function PostClient({
   post: rawPost,
   rawPost: prismaRaw,
@@ -224,7 +215,7 @@ export function PostClient({
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" })
   }
 
-  const repoUrl = (prismaRaw as any)?.repoUrl || (rawPost as any)?.repoUrl || REPO_MAP[(rawPost as any)?.slug || ""] || REPO_MAP[rawPost.id]
+  const repoUrl = (prismaRaw as any)?.repoUrl || (rawPost as any)?.repoUrl
 
   return (
     <div
