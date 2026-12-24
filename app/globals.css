@@ -8,6 +8,10 @@
 
 :root {
   color-scheme: light;
+  --font-sans: "Plus Jakarta Sans";
+  --font-mono: "JetBrains Mono";
+  --font-serif: "Cormorant Garamond";
+  --font-serif-sc: "Noto Serif SC";
   --yh-bg: #fefdfa;
   --yh-text: #1c1c1e;
   --yh-muted: #6e6e73;

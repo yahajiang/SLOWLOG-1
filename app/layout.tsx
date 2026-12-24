@@ -1,5 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, JetBrains_Mono, Noto_Serif_SC, Plus_Jakarta_Sans } from "next/font/google";
+import "@fontsource/plus-jakarta-sans/latin-400.css";
+import "@fontsource/plus-jakarta-sans/latin-500.css";
+import "@fontsource/plus-jakarta-sans/latin-600.css";
+import "@fontsource/plus-jakarta-sans/latin-700.css";
+import "@fontsource/jetbrains-mono/latin-400.css";
+import "@fontsource/jetbrains-mono/latin-500.css";
+import "@fontsource/cormorant-garamond/latin-300.css";
+import "@fontsource/cormorant-garamond/latin-400.css";
+import "@fontsource/cormorant-garamond/latin-300-italic.css";
+import "@fontsource/cormorant-garamond/latin-400-italic.css";
+import "@fontsource/noto-serif-sc/400.css";
+import "@fontsource/noto-serif-sc/600.css";
 import "./globals.css";
 import { Providers } from "./Providers";
 import { Welcome } from "@/components/Welcome";
@@ -10,38 +21,6 @@ import { TabletGate } from "@/components/TabletGate";
 import { getSiteUrlSync } from "@/lib/site-url";
 import { getSettings } from "@/lib/settings";
 import { SettingsProvider } from "@/lib/settings-context";
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sans",
-  display: "swap",
-  preload: true,
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-mono",
-  display: "swap",
-  preload: true,
-});
-
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["300", "400"],
-  style: ["normal", "italic"],
-  variable: "--font-serif",
-  display: "swap",
-  preload: true,
-});
-
-const notoSerifSC = Noto_Serif_SC({
-  weight: ["400", "600"],
-  variable: "--font-serif-sc",
-  display: "swap",
-  preload: false,
-});
 
 // 设置驱动（后端补全）：站点名/描述/关键词/图标由 Setting 表下发（lib/settings.ts），
 // 此前全部硬编码——后台改设置对前台零影响。DB 不可达时 getSettings 回退默认值。
@@ -114,7 +93,7 @@ export default async function RootLayout({
 }) {
   const settings = await getSettings();
   return (
-    <html lang="zh-CN" data-default-theme={settings.theme} className={`${plusJakarta.variable} ${jetbrainsMono.variable} ${cormorant.variable} ${notoSerifSC.variable}`} suppressHydrationWarning>
+    <html lang="zh-CN" data-default-theme={settings.theme} suppressHydrationWarning>
       <head>
         {/* 关键样式内联：外链 CSS 被网络链路掐断时（国内访问 CF/Vercel 间歇失败），
             页面仍保持纸底/字色/字体的基本排版，不裸奔。
@@ -126,7 +105,7 @@ export default async function RootLayout({
             以下四处（内联 CSS、CSS 加载探针、主题首帧、回访标记）均满足该约束，
             故当前无 HTML 注入风险；一旦有人往这些字面量里加入插值，
             就等于凭空开出一个注入点——改动前请先看这条注释。 */}
-        <style dangerouslySetInnerHTML={{ __html: `:root{--yh-bg:#fefdfa;--yh-text:#1c1c1e;--yh-muted:#6e6e73;--yh-border:#e5e5e7;--yh-accent:#4a6fb5;--yh-accent:oklch(.55 .15 250);--dash-bg:var(--yh-bg);--dash-card:#fff;--dash-border:var(--yh-border);--dash-text:var(--yh-text);--dash-muted:var(--yh-muted);--dash-accent:var(--yh-accent)}body{background:var(--yh-bg);color:var(--yh-text);font-family:var(--font-sans),-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}.welcome{position:fixed;inset:0;z-index:90;background:var(--yh-bg)}.html-returning .welcome{display:none}` }} />
+        <style dangerouslySetInnerHTML={{ __html: `:root{--font-sans:"Plus Jakarta Sans";--font-mono:"JetBrains Mono";--font-serif:"Cormorant Garamond";--font-serif-sc:"Noto Serif SC";--yh-bg:#fefdfa;--yh-text:#1c1c1e;--yh-muted:#6e6e73;--yh-border:#e5e5e7;--yh-accent:#4a6fb5;--yh-accent:oklch(.55 .15 250);--dash-bg:var(--yh-bg);--dash-card:#fff;--dash-border:var(--yh-border);--dash-text:var(--yh-text);--dash-muted:var(--yh-muted);--dash-accent:var(--yh-accent)}body{background:var(--yh-bg);color:var(--yh-text);font-family:var(--font-sans),-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}.welcome{position:fixed;inset:0;z-index:90;background:var(--yh-bg)}.html-returning .welcome{display:none}` }} />
         {/* RSS 自动发现：/rss.xml 一直是 200，但全站没有一处 rel=alternate，
             阅读器/聚合器只能靠猜路径。声明在 <head> 而不是 metadata 里有两个原因：
             ① 这版 Metadata 类型没有 links 键；② 文章页各自设了 alternates.canonical

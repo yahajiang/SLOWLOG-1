@@ -21,6 +21,10 @@
     "perf": "next build && node scripts/perf-budget.mjs"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/noto-serif-sc": "^5.3.2",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
     "@prisma/adapter-pg": "6.19.3",
     "@prisma/client": "6.19.3",
     "@tiptap/extension-bubble-menu": "3.30.5",
